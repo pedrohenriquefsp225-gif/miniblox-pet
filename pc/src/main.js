@@ -328,6 +328,19 @@ async function installUpdate() {
   }
 }
 
+// Quem atualiza pelo botão continua com o .exe antigo; o atalho passa a usar o ícone novo mesmo assim.
+function freshIcon() {
+  if (process.platform !== 'win32') return;
+  try {
+    const link = path.join(app.getPath('desktop'), 'MiniBlox Pet.lnk'), file = path.join(app.getPath('userData'), 'icone-711.ico');
+    if (!fs.existsSync(link)) return;
+    const now = shell.readShortcutLink(link);
+    if (now.target.toLowerCase() !== process.execPath.toLowerCase() || now.icon === file) return;
+    fs.writeFileSync(file, fs.readFileSync(path.join(__dirname, 'icon.ico')));
+    shell.writeShortcutLink(link, 'update', { target: now.target, icon: file, iconIndex: 0 });
+  } catch (err) { log('icone: ' + err.message); }
+}
+
 function menuTemplate() {
   const act = (label, name) => ({ label, click: () => command(name) });
   return [
@@ -369,7 +382,7 @@ app.whenReady().then(() => {
   if (!HIDDEN) openPanel();
   if (!native.available()) log('sem funcoes do Windows', native.error || '');
 
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')));
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')));
   tray.setToolTip('MiniBlox Pet');
   const popup = () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate()), screen.getCursorScreenPoint());
   tray.on('click', openPanel);
@@ -438,6 +451,7 @@ app.whenReady().then(() => {
   }, 16);
   setInterval(live, 500);
   setTimeout(update.confirm, 20000);
+  setTimeout(freshIcon, 4000);
   setTimeout(checkUpdate, 8000);
   setInterval(checkUpdate, 6 * 3600e3);
   setInterval(stayOnTop, 600);

@@ -1,3 +1,5 @@
+<img src="icone.svg" width="96" alt="">
+
 # MiniBlox Pet
 
 Seu avatar do Roblox solto na tela do PC e do celular: ele anda, escala, dança com os seus emotes, senta e dorme.

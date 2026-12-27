@@ -18,7 +18,7 @@ small, .hint { color: var(--soft); font-size: 12.5px; }
 .bar button { width: 40px; height: 32px; border-radius: 8px; -webkit-app-region: no-drag; color: var(--soft); display: inline-grid; place-items: center; }
 .bar button:hover { background: var(--lift); color: var(--text); } .bar .x:hover { background: #e2382e; color: #fff; }
 
-aside { grid-area: side; background: var(--side); display: flex; flex-direction: column; justify-content: space-between; padding: 52px 10px 10px; -webkit-app-region: drag; }
+aside { grid-area: side; background: var(--side); display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px 10px; -webkit-app-region: drag; }
 aside button { -webkit-app-region: no-drag; }
 nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 9px; color: var(--soft); font-weight: 500; margin-bottom: 2px; }
 nav button:hover { color: var(--text); } nav button[aria-current] { background: var(--lift); color: var(--text); } nav button[aria-current] svg { color: var(--accent); }
@@ -82,3 +82,5 @@ footer { grid-area: player; display: flex; align-items: center; gap: 12px; paddi
 .maps button:first-child img { object-position: 0 50%; } .maps button:last-child img { object-position: 50% 0; }
 .nexus { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; } .nexus > * + * { border: 0; } .nexus img { width: 44px; height: 44px; border-radius: 50%; } .nexus span { flex: 1; } .nexus b, .nexus small { display: block; }
 .full { width: 100%; } #upNav { margin-bottom: 8px; } .btn:disabled { opacity: .55; cursor: default; } #upText { padding: 10px 0; border: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 12px 0; height: 40px; margin-bottom: 14px; font-weight: 600; } .brand img { width: 26px; height: 26px; }
+aside nav { margin-bottom: auto; }
