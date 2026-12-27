@@ -5,6 +5,7 @@ import { Armory } from './weapons.js';
 import { Effects } from './effects.js';
 import { Chair } from './chair.js';
 import { QuickBar } from './quickbar.js';
+import { CareLayer } from './care.js';
 import './ears.js';
 import { BoxGeometry, Matrix4, Mesh, MeshStandardMaterial } from 'three';
 
@@ -49,6 +50,7 @@ async function setup() {
   box.style.display = 'none';
   armory = new Armory(s.scene, (t) => bridge.send('log', t));
   effects = new Effects();
+  effects.layer = new CareLayer({ bridge, onScreen, hits: hitsPet, view: () => view, visible: () => shown });
   chair = new Chair(s.scene);
   bar = new QuickBar(bridge);
   bridge.send('ready');
@@ -314,6 +316,8 @@ function update(dt) {
   box.style.transformOrigin = `${canvasPx / 2}px ${feetY}px`;
   box.style.transform = `translate(${feet.x - canvasPx / 2}px, ${feet.y - feetY}px) rotate(${-turn}rad) translateY(${-lift}px) scale(${1 + squash * 0.12}, ${1 - squash * 0.18})`;
   box.style.display = '';
+  const dirt = view.care ? Math.round(view.care.dirt * 10) / 10 : 0;
+  if (box.dirt !== dirt) { box.dirt = dirt; box.style.filter = dirt ? `sepia(${dirt * 0.5}) brightness(${1 - dirt * 0.2})` : ''; }
 
   $('zzz').hidden = state !== 'sleep';
   $('zzz').style.transform = `translate(${x - size * 0.45}px, ${y - size * 0.55}px)`;
@@ -342,12 +346,12 @@ function setOver(value) {
   document.body.style.cursor = value ? 'grab' : 'default';
 }
 
-let last = performance.now();
+let last = performance.now(), shown = false;
 function frame(dt) {
-  const visible = update(dt);
+  const visible = shown = update(dt);
   if (visible) {
     RBXRenderer.renderScene(RBXRenderer.firstScene);
-    if (!dragging && $('ask').hidden && ++tick % 3 === 0) setOver(bar.contains(view.mouse.x - view.origin.x, view.mouse.y - view.origin.y) || hitsPet());
+    if (!dragging && $('ask').hidden && ++tick % 3 === 0) setOver(bar.contains(view.mouse.x - view.origin.x, view.mouse.y - view.origin.y) || (!view.tool && hitsPet()));
     if (bar.open) { const head = onScreen('Head'); if (head) bar.place(head.x, head.y - view.size * 0.3); }
 
   } else {
@@ -407,6 +411,7 @@ bridge.on('bar', () => bar.show());
 bridge.on('settings', (data) => { settings = data; armory.choose(data.weapon); chair.choose(data.chair); });
 bridge.on('avatar', (data) => loadAvatar(data).catch((err) => { console.error(err); bridge.send('avatar-error', { status: 0, type: err.message }); }));
 bridge.on('status', (text) => showStatus(text));
+bridge.on('care', (e) => effects.layer.event(e));
 bridge.on('targets', (list) => { targets = list; });
 bridge.on('ask-username', (name) => { $('ask').hidden = false; $('name').value = name || ''; $('name').focus(); });
 

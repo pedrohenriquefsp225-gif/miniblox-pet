@@ -139,7 +139,7 @@ export class Effects {
 
   draw(dt) {
     this.clock += dt;
-    const busy = !!this.sight + this.pops.length + this.feed.length + this.dead.length + this.darts.length + this.holes.length + this.sparks.length + this.flashes.length;
+    const busy = !!this.sight + !!this.layer?.busy() + this.pops.length + this.feed.length + this.dead.length + this.darts.length + this.holes.length + this.sparks.length + this.flashes.length;
     if (!busy && this.clean) return;
     const g = this.g;
     g.clearRect(0, 0, innerWidth, innerHeight);
@@ -184,6 +184,7 @@ export class Effects {
       g.globalAlpha = Math.max(0, 1 - s.t / 0.6); g.fillStyle = '#ffd45e'; g.fillRect(s.x, s.y, s.s, s.s);
     }
     g.globalAlpha = 1;
+    this.layer?.draw(g, dt);
     this.signs(g, dt);
     this.holes = this.holes.filter((h) => h.t < LIFE);
     this.darts = this.darts.filter((d) => d.t < d.time);

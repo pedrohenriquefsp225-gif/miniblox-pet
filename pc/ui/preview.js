@@ -66,3 +66,8 @@ window.preview = {
   },
 };
 window.dispatchEvent(new Event('preview-ready'));
+
+// Desenhos da página Cuidar.
+import { draw as drawThing } from './things.js';
+window.drawThing = drawThing;
+dispatchEvent(new Event('things-ready'));

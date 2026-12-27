@@ -24,6 +24,9 @@ class Brain {
     this.useMood = true;
     this.joy = 0.4;      // sobe quando brincam com ele, cai com o tempo
     this.music = false;  // está tocando música no computador
+    this.needs = null;   // fome, banho, diversão e sono (0 a 100), quando ligados
+    this.tool = null;    // comida ou esponja na mão da pessoa
+    this.ball = null;    // bolinha na tela
     this.queue = null;   // danças em sequência
     this.ledges = [];    // telas que têm barra de tarefas embaixo
     this.studs = 6;      // altura do avatar em studs, a medida do Roblox
@@ -56,6 +59,7 @@ class Brain {
   }
 
   mood(hour = new Date().getHours()) {
+    if (this.needs) for (const [k, name] of [['food', 'fome'], ['rest', 'cansado'], ['clean', 'sujo'], ['fun', 'sozinho']]) if (this.needs[k] < 20) return name;
     if (!this.useMood) return 'calmo';
     if (this.joy > 0.7) return 'animado';
     if (hour < 6 || hour >= 23) return 'sonolento';
@@ -118,9 +122,11 @@ class Brain {
     const r = this.random;
     this.climbing = false;
     if (this.queue) return this.next();
+    if (this.state === 'sleep' && this.needs && this.needs.rest < 92) return this.set('sleep', 30); // só acorda descansado
     if (this.music && this.surface === 'floor') return this.set(this.randomDance(), 10);
     const mood = this.mood(), f = this.freq;
     const boost = { sonolento: { sleep: 6, sit: 2, dance: 0.3, run: 0.2, shoot: 0.3 }, animado: { dance: 1.8, run: 2, climb: 1.4, react: 1.5, sleep: 0.1 },
+      fome: { sit: 2.5, dance: 0.2, run: 0.2, climb: 0.3, shoot: 0.4 }, cansado: { sleep: 14, sit: 2, dance: 0.1, run: 0.1, climb: 0.1, shoot: 0.2 }, sujo: { dance: 0.6 }, sozinho: { sit: 2, react: 2, idle: 2 },
       entediado: { sit: 2, sleep: 1.5, idle: 2 } }[mood] || {};
     const weights = { ...f, idle: 3 };
     if (this.calm) weights.climb = weights.shoot = 0;
@@ -402,6 +408,7 @@ class Brain {
       return;
     }
 
+    if (this.ball) this.bounce(dt);
     this.tired = Math.max(0, this.tired - dt);
     this.hunting = Math.max(0, (this.hunting || 0) - dt);
     if (this.surface === 'air') {
@@ -412,6 +419,8 @@ class Brain {
       return this.physics(dt);
     }
     if (this.holding) return;
+    if (this.tool) return this.attend(dt);
+    if (this.ball && !this.queue && this.state !== 'sleep') return this.play(dt);
 
     this.left -= dt;
     const hunt = (this.follow || this.hunting > 0) && !this.tired;
@@ -422,6 +431,63 @@ class Brain {
     const moving = ['walk', 'run', 'chase'].includes(this.state);
     if (moving && !(this.blend && this.blend.arc)) this.move(dt);
     if (this.left <= 0) this.choose();
+  }
+
+  // Vai pelo chão até um ponto, sem escalar. Devolve true quando chegou.
+  goTo(x, dt, near) {
+    if (this.surface !== 'floor') { this.fall(); return false; }
+    if (this.blend && this.blend.arc) return false;
+    const a = this.A, m = this.margin, side = x > this.x ? 1 : -1, away = x < a.x || x > a.x + a.width;
+    const target = away && this.neighbor(side) !== null ? x : clamp(x, a.x + m, a.x + a.width - m);
+    this.climbing = false;
+    if (Math.abs(target - this.x) < near) return true;
+    this.dir = side;
+    if (this.state !== 'chase') this.set('chase', 1e9);
+    this.move(dt);
+    return false;
+  }
+
+  // Comida: corre até ela e espera embaixo. Esponja: fica paradinho para o banho.
+  attend(dt) {
+    const arrived = this.tool === 'esponja' ? (this.surface === 'floor' || (this.fall(), false)) : this.goTo(this.cursor.x, dt, this.size * 0.28);
+    if (arrived && this.state !== 'idle') this.set('idle', 5);
+    if (arrived && this.tool !== 'esponja' && Math.abs(this.cursor.x - this.x) > 8) this.dir = this.cursor.x > this.x ? 1 : -1;
+    this.left = 5;
+  }
+
+  throwBall() {
+    const a = this.A, r = this.size * 0.13;
+    this.ball = { x: a.x + a.width * (0.25 + this.random() * 0.5), y: a.y + r + 10, vx: (this.random() - 0.5) * 700, vy: 0, r, spin: 0, t: 0, cool: 0, kicks: 0, a };
+    this.queue = null;
+    this.hunting = 0;
+    if (this.state === 'sleep') this.set('idle', 1);
+  }
+
+  bounce(dt) {
+    const b = this.ball, a = b.a, c = this.cursor;
+    b.t += dt; b.cool -= dt;
+    if (b.t > 60 || !this.areas.includes(a)) { this.ball = null; return; }
+    b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.spin += b.vx / b.r * dt;
+    if (b.x < a.x + b.r) { b.x = a.x + b.r; b.vx = Math.abs(b.vx) * 0.8; }
+    if (b.x > a.x + a.width - b.r) { b.x = a.x + a.width - b.r; b.vx = -Math.abs(b.vx) * 0.8; }
+    if (b.y < a.y + b.r) { b.y = a.y + b.r; b.vy = Math.abs(b.vy) * 0.6; }
+    if (b.y > a.y + a.height - b.r) { b.y = a.y + a.height - b.r; b.vy = b.vy > 90 ? -b.vy * 0.72 : 0; b.vx *= b.vy ? 0.96 : Math.exp(-0.9 * dt); }
+    if (this.lastCursor && c && dt > 0) { // a pessoa rebate com o mouse
+      const vx = (c.x - this.lastCursor.x) / dt, vy = (c.y - this.lastCursor.y) / dt;
+      if (Math.hypot(c.x - b.x, c.y - b.y) < b.r + 16 && Math.hypot(vx, vy) > 90) { b.vx = clamp(vx * 0.75, -1500, 1500); b.vy = clamp(vy * 0.75, -1400, 900) - 160; b.touched = true; }
+    }
+    this.lastCursor = c && { x: c.x, y: c.y };
+  }
+
+  play(dt) {
+    const b = this.ball;
+    if (!this.goTo(b.x + b.vx * 0.12, dt, this.size * 0.3)) return;
+    if (this.state === 'chase') this.set('idle', 2);
+    this.left = 2;
+    if (b.cool > 0 || b.y < this.y - this.size * 0.95 || Math.abs(b.x - this.x) > this.size * 0.45) return;
+    const a = b.a, room = this.x - a.x > a.width / 2 ? -1 : 1;
+    this.dir = this.random() < 0.75 ? room : -room;
+    b.vx = this.dir * (330 + this.random() * 520); b.vy = -(700 + this.random() * 560); b.cool = 0.45; b.kicks++;
   }
 
   physics(dt) {

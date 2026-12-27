@@ -6,6 +6,7 @@ const net = require('./network');
 const { execFile } = require('child_process');
 const native = require('./native');
 const desk = require('./desk');
+const { Care, FOODS } = require('./care');
 const { Brain } = require('./brain');
 const update = require('./update');
 const LINKS = require('./links');
@@ -15,7 +16,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const HIDDEN = process.argv.includes('--quieto'); // aberto junto com o Windows: sem painel
 
 const DEFAULTS = {
-  username: '', scale: 1, follow: false, calm: false, catching: true, holdSeconds: 10, useMood: true, gameMode: true, listen: false, kills: true,
+  username: '', scale: 1, follow: false, calm: false, catching: true, holdSeconds: 10, useMood: true, gameMode: true, listen: false, kills: true, care: true, needs: null,
   blocked: [{ exe: 'robloxplayerbeta.exe', name: 'Roblox' }], // apps em que ele não entra
   freq: { walk: 6, run: 2, climb: 4, dance: 6, sit: 4, sleep: 2, shoot: 2, react: 4 },
   weapon: 'pistola', chair: 'escritorio', volume: 0, screensOff: [], favorites: [], recent: [], skins: [],
@@ -212,7 +213,7 @@ function doing() {
 
 function live() {
   if (!panel || panel.isDestroyed()) return;
-  panel.webContents.send('live', { doing: doing(), mood: brain.mood(), joy: brain.joy, state: brain.state, queue: brain.queue && { at: brain.queue.at, total: brain.queue.list.length }, music: brain.music });
+  panel.webContents.send('live', { doing: doing(), mood: brain.mood(), joy: brain.joy, state: brain.state, needs: config.care ? care.v : null, tool: brain.tool, queue: brain.queue && { at: brain.queue.at, total: brain.queue.list.length }, music: brain.music });
 }
 function panelState() {
   if (!panel || panel.isDestroyed()) return;
@@ -226,7 +227,7 @@ function panelState() {
 
 const RULES = {
   scale: (v) => Math.max(0.4, Math.min(2.4, +v || 1)), volume: (v) => Math.max(0, Math.min(1, +v || 0)), holdSeconds: (v) => Math.max(3, Math.min(30, +v || 10)), danceSeconds: (v) => Math.max(5, Math.min(60, +v || 15)),
-  follow: Boolean, calm: Boolean, catching: Boolean, useMood: Boolean, gameMode: Boolean, kills: Boolean, listen: Boolean,
+  follow: Boolean, calm: Boolean, catching: Boolean, useMood: Boolean, gameMode: Boolean, kills: Boolean, care: Boolean, listen: Boolean,
   weapon: String, chair: String, theme: String, accent: String,
   blocked: (v) => v.filter((b) => b && /^[^\\/]{1,80}\.exe$/i.test(b.exe)).slice(0, 60).map((b) => ({ exe: b.exe.toLowerCase(), name: String(b.name).slice(0, 60) })),
   screensOff: (v) => v.filter(Number.isFinite), favorites: (v) => v.map(String).slice(0, 500),
@@ -248,9 +249,48 @@ function applyConfig(key) {
   if (key === 'screensOff') refreshAreas();
   if (key === 'gameMode' || key === 'blocked') watchScreens(true);
   if (key === 'listen' || key === undefined) listen();
+  brain.needs = config.care && care ? care.v : null;
+  if (!config.care) setTool(null);
   nativeTheme.themeSource = { claro: 'light', escuro: 'dark' }[config.theme] || 'system';
   send('settings', { weapon: config.weapon, chair: config.chair, volume: config.volume, kills: config.kills, who: avatar?.name || config.username });
 }
+// ---------- cuidar dele ----------
+let care = null, toolAt = 0, kicksSeen = 0;
+function setTool(name) {
+  if (brain.tool === name) return;
+  brain.tool = name;
+  toolAt = Date.now();
+  if (name) { brain.queue = null; brain.ball = null; if (brain.holding) brain.letGo(); }
+  try { if (name) globalShortcut.register('Escape', () => setTool(null)); else if (!brain.holding) globalShortcut.unregister('Escape'); } catch {}
+  live();
+}
+const tell = (text) => { send('status', text); if (panel && !panel.isDestroyed()) panel.webContents.send('toast', text); };
+function careFor(what) { // vindo do painel ou da barrinha
+  if (!config.care) setOption('care', true);
+  if (hiddenForGame) return tell('Ele está escondido por causa de um app aberto.');
+  if (what === 'largar') return setTool(null);
+  if (what === 'comida') what = ['hamburguer', 'pizza', 'maca', 'sorvete'][Math.floor(Math.random() * 4)];
+  if (FOODS[what]) return care.full() ? tell('Ele está cheio, não quer comer agora.') : (setTool(what), tell('Leve a comida até a boca dele com o mouse. Esc larga.'));
+  if (what === 'banho') return care.v.clean > 96 ? tell('Ele já está limpinho.') : (setTool('esponja'), tell('Esfregue ele com o mouse. Esc larga.'));
+  if (what === 'bola') { setTool(null); kicksSeen = 0; brain.throwBall(); return tell('Bata na bolinha com o mouse para jogar com ele.'); }
+}
+function careEvent(e) { // o que a janela dele percebeu
+  if (!e || !config.care) return;
+  if (e.type === 'ate' && FOODS[brain.tool]) { const ok = care.feed(brain.tool); setTool(null); brain.please(0.15); if (ok) { send('care', 'fed'); if (brain.surface === 'floor') brain.set('cheer', 2); } }
+  if (e.type === 'scrub' && brain.tool === 'esponja') {
+    care.add({ clean: 2.4 * Math.max(0, Math.min(3, +e.n || 0)) });
+    if (care.v.clean >= 99.5) { setTool(null); brain.please(0.15); care.add({ clean: 100, fun: 6 }); send('care', 'washed'); if (brain.surface === 'floor') brain.set('cheer', 3); }
+  }
+  if (e.type === 'pet') { care.add({ fun: 2.5 }); brain.please(0.04); }
+}
+function careTick(dt) {
+  if (!config.care) return;
+  care.tick(dt, brain.state);
+  const b = brain.ball;
+  if (b && b.kicks !== kicksSeen) { kicksSeen = b.kicks; care.add({ fun: 4, food: -0.4 }); if (kicksSeen % 4 === 0) send('care', 'love'); }
+  if (brain.tool && Date.now() - toolAt > 60000) setTool(null);
+}
+
 // ---------- o que está na tela ----------
 let windowsNow = [], freeSince = 0;
 function watchScreens(now) {
@@ -319,6 +359,8 @@ function listen() {
 
 function command(name) {
   if (hiddenForGame) return;
+  setTool(null);
+  if (name !== 'come') brain.ball = null;
   playing = /^(emote|anim:|dance\d)/.test(name) ? name : '';
   if (playing) { config.recent = [playing, ...config.recent.filter((r) => r !== playing)].slice(0, 20); saveConfig(); }
   if (name === 'quick-sit') name = brain.seat();
@@ -350,7 +392,7 @@ const PANEL = {
   dropSkin: (id) => { config.skins = config.skins.filter((s) => s.id !== id); saveConfig(); panelState(); },
   key: (v) => { if (v.name in DEFAULTS.keys) { config.keys[v.name] = String(v.key || ''); saveConfig(); registerKeys(); panelState(); } },
   pauseKeys: () => globalShortcut.unregisterAll(), resumeKeys: registerKeys,
-  map: (v) => openMap(String(v)), community: () => shell.openExternal(LINKS.COMMUNITY), discord: () => shell.openExternal(LINKS.DISCORD), apps: appList, addDances, site: () => shell.openExternal(LINKS.SITE),
+  map: (v) => openMap(String(v)), community: () => shell.openExternal(LINKS.COMMUNITY), discord: () => shell.openExternal(LINKS.DISCORD), care: (v) => careFor(String(v)), apps: appList, addDances, site: () => shell.openExternal(LINKS.SITE),
   update: () => (updating.next ? installUpdate() : checkUpdate(true)),
   startup: (v) => { app.setLoginItemSettings({ openAtLogin: !!v, args: ['--quieto'] }); panelState(); },
 };
@@ -415,6 +457,8 @@ function menuTemplate() {
     { type: 'separator' },
     act('Vem cá', 'come'), act('Dançar', 'dance'), act('Atirar', 'shoot'), act('Sentar', 'quick-sit'), act('Dormir', 'sleep'), act('Parar', 'idle'),
     { type: 'separator' },
+    { label: 'Dar comida', click: () => careFor('comida') }, { label: 'Dar banho', click: () => careFor('banho') }, { label: 'Jogar bolinha', click: () => careFor('bola') },
+    { type: 'separator' },
     { label: 'Entrar no 6º Andar', click: () => openMap('sexto') },
     { label: 'Comunidade X-NEXUS', click: PANEL.community },
     { label: 'Discord', click: PANEL.discord },
@@ -431,6 +475,8 @@ app.whenReady().then(() => {
   loadConfig();
   loadDances();
   brain = new Brain(displays().map((d) => d.workArea));
+  care = new Care(config.needs);
+  setInterval(() => { config.needs = care.save(); saveConfig(); }, 60000);
   brain.dances = dances.filter((d) => d.kind === 'danca').map((d) => d.id);
   refreshAreas();
   brain.surface = 'floor';
@@ -488,8 +534,9 @@ app.whenReady().then(() => {
     if (brain.clicked) { brain.clicked = false; e.sender.send('bar'); }
   });
   ipcMain.on('dance', () => command(brain.randomDance()));
-  ipcMain.on('quick', (_e, key) => (key === 'panel' ? openPanel() : key === 'map' ? openMap('sexto') : command({ chair: 'quick-sit' }[key] || key)));
+  ipcMain.on('quick', (_e, key) => (key === 'panel' ? openPanel() : key === 'map' ? openMap('sexto') : ['comida', 'banho', 'bola'].includes(key) ? careFor(key) : command({ chair: 'quick-sit' }[key] || key)));
   ipcMain.on('menu', popup);
+  ipcMain.on('care', (_e, e) => careEvent(e));
   ipcMain.on('turn', () => { if (brain.state === 'shoot') brain.dir *= -1; }); // o alvo está atrás dele
   ipcMain.on('music', (_e, on) => {
     if (brain.music === !!on) return;
@@ -505,14 +552,16 @@ app.whenReady().then(() => {
     if (hiddenForGame) { for (const win of alive()) win.webContents.send('pet', { ...brain.view(), x: -1e6, mouse: { x: 0, y: 0 }, origin: win.getBounds() }); return; }
     brain.cursor = screen.getCursorScreenPoint();
     brain.step(dt);
+    careTick(dt);
     const spot = brain.carry(dt);
     if (spot) { native.moveMouse(spot); brain.cursor = spot; }
     if (brain.holding !== escOn) { // Esc solta o mouse, só enquanto ele está preso
       escOn = brain.holding;
-      if (escOn) globalShortcut.register('Escape', () => brain.letGo()); else globalShortcut.unregister('Escape');
+      if (escOn) globalShortcut.register('Escape', () => brain.letGo()); else if (!brain.tool) globalShortcut.unregister('Escape');
     }
     if (brain.state === 'shoot') sendTargets(now);
-    const view = { ...brain.view(), mouse: brain.cursor };
+    const ball = brain.ball && { x: brain.ball.x, y: brain.ball.y, r: brain.ball.r, spin: brain.ball.spin };
+    const view = { ...brain.view(), mouse: brain.cursor, tool: brain.tool, ball, care: config.care ? { dirt: Math.max(0, 1 - care.v.clean / 45), low: brain.state === 'sleep' ? null : care.low() } : null };
     freeMouse(view);
     for (const win of alive()) win.webContents.send('pet', { ...view, origin: win.getBounds() });
   }, 16);
@@ -535,5 +584,5 @@ app.whenReady().then(() => {
   screen.on('display-metrics-changed', onDisplays);
 });
 
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); if (care) { config.needs = care.save(); saveConfig(); } });
 app.on('window-all-closed', () => {});

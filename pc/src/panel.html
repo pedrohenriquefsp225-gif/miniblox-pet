@@ -25,6 +25,7 @@
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.5 1.5M5 16a7.5 7.5 0 0 0 13.5-1.5M19.5 4v4.5H15M4.5 20v-4.5H9"/></symbol>
   <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-6L9.5 12l1-5 3 2.5 3 1M13.5 13.5 15.5 16l.5 5M10.5 7 7.5 9v3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C4 14.500 3.500 9.500 5.500 7.200 7.700 4.800 10.800 5.800 12 8.300c1.200-2.500 4.300-3.500 6.500-1.100C20.500 9.500 20 14.500 12 20z"/></symbol>
   <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.500v4M6 12.500h4M15.500 11.500v.01M17.500 13.500v.01"/></symbol>
   <symbol id="i-climb" viewBox="0 0 24 24"><path d="M5 20 11 8l3.5 6 2-3L20 20zM16 4v4M14 6h4"/></symbol>
 </defs></svg>
@@ -36,6 +37,7 @@
   <nav>
     <button data-page="home" aria-current="page"><svg><use href="#i-home"/></svg>Início</button>
     <button data-page="dance"><svg><use href="#i-dance"/></svg>Danças</button>
+    <button data-page="care"><svg><use href="#i-heart"/></svg>Cuidar</button>
     <button data-page="maps"><svg><use href="#i-pad"/></svg>Mapas</button>
     <button data-page="mind"><svg><use href="#i-mind"/></svg>Comportamento</button>
     <button data-page="setup"><svg><use href="#i-gear"/></svg>Ajustes</button>
@@ -73,6 +75,16 @@
     </div>
     <div class="sub"><span id="count"></span><button class="btn quiet" id="playAll"><svg><use href="#i-play"/></svg>Tocar estas em sequência</button><button class="btn quiet" data-do="addDances">Adicionar lista de danças</button></div>
     <div id="list"></div>
+  </section>
+
+  <section id="care" hidden>
+    <div class="needs card" id="needs"></div>
+    <p class="notice" id="holding" hidden><span></span><button class="btn quiet" data-care="largar">Largar</button></p>
+    <h2>Dar comida</h2>
+    <div class="goods" id="foods"></div>
+    <h2>Cuidar e brincar</h2>
+    <div class="goods three"><button data-care="banho"><canvas width="112" height="112" data-thing="esponja"></canvas><b>Dar banho</b><small>Esfregue ele com o mouse</small></button><button data-care="bola"><canvas width="112" height="112" data-thing="bola"></canvas><b>Jogar bolinha</b><small>Rebata com o mouse</small></button><button data-cmd="sleep"><canvas width="112" height="112" data-thing="sono"></canvas><b>Pôr para dormir</b><small>Ele descansa sozinho</small></button></div>
+    <div class="card"><label class="row"><span>Ele precisa de cuidados<small>Fome, banho, diversão e sono. Desligado, ele vive sem isso. Passe o mouse nele para fazer carinho</small></span><input type="checkbox" data-opt="care"></label></div>
   </section>
 
   <section id="maps" hidden>

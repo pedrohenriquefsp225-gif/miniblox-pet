@@ -3,10 +3,10 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const icon = (id) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#i-' + id); s.append(u); return s; };
 const send = (action, value) => window.panel.do(action, value);
 const option = (key, value) => send('option', { key, value });
-const PAGES = { home: 'Início', dance: 'Danças', maps: 'Mapas', mind: 'Comportamento', setup: 'Ajustes' };
+const PAGES = { home: 'Início', dance: 'Danças', care: 'Cuidar', maps: 'Mapas', mind: 'Comportamento', setup: 'Ajustes' };
 const FREQ = [['walk', 'Passear'], ['run', 'Correr'], ['climb', 'Escalar'], ['dance', 'Dançar'], ['sit', 'Sentar'], ['sleep', 'Dormir'], ['shoot', 'Atirar'], ['react', 'Acenar e rir']];
 const KEYS = [['panel', 'Abrir este painel'], ['follow', 'Caçar o mouse'], ['come', 'Vem cá'], ['shoot', 'Atirar']];
-const MOODS = { calmo: 'Tranquilo', animado: 'Animado', sonolento: 'Com sono', entediado: 'Entediado, brinque com ele' };
+const MOODS = { calmo: 'Tranquilo', animado: 'Animado', sonolento: 'Com sono', entediado: 'Entediado, brinque com ele', fome: 'Com fome', cansado: 'Cansado', sujo: 'Precisa de banho', sozinho: 'Querendo brincar' };
 let state = null, filter = 'all', shownList = [], listKey = '';
 
 function go(page) {
@@ -22,6 +22,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.page) { go(b.dataset.page); if (b.dataset.page === 'mind') send('apps'); }
   if (b.dataset.cmd) send('command', b.dataset.cmd);
   if (b.dataset.do) send(b.dataset.do);
+  if (b.dataset.care) send('care', b.dataset.care);
   if (b.dataset.map) { send('map', b.dataset.map); toast('Abrindo o Roblox'); }
   if (b.dataset.filter) { filter = b.dataset.filter; $$('#filters button').forEach((f) => f.setAttribute('aria-pressed', f === b)); drawList(); }
   const pick = b.closest('[data-pick]');
@@ -82,6 +83,19 @@ $('#freq').append(...FREQ.map(([k, name]) => {
   const out = el('output'); out.dataset.for = 'freq.' + k;
   return el('label', { className: 'freq' }, el('span', { textContent: name }), input, out);
 }));
+
+const NEEDS = [['food', 'Comida', 'hamburguer'], ['clean', 'Limpeza', 'esponja'], ['fun', 'Diversão', 'bola'], ['rest', 'Energia', 'sono']];
+const FOODS = [['hamburguer', 'Hambúrguer'], ['pizza', 'Pizza'], ['maca', 'Maçã'], ['bolo', 'Bolo'], ['sorvete', 'Sorvete'], ['suco', 'Suco']];
+const thing = (name) => { const c = el('canvas', { width: 112, height: 112 }); c.dataset.thing = name; return c; };
+$('#needs').append(...NEEDS.map(([k, name, pic]) => { const bar = el('i'), row = el('div', { className: 'need' }, thing(pic), el('span', { textContent: name }), el('div', { className: 'gauge' }, bar), el('output')); row.dataset.need = k; return row; }));
+$('#foods').append(...FOODS.map(([k, name]) => { const b = el('button', {}, thing(k), el('b', { textContent: name })); b.dataset.care = k; return b; }));
+function drawThings() { if (window.drawThing) for (const c of $$('[data-thing]')) { const g = c.getContext('2d'); g.clearRect(0, 0, 112, 112); window.drawThing(g, c.dataset.thing, 56, 56, 100); } }
+addEventListener('things-ready', drawThings); drawThings();
+function drawNeeds(l) {
+  $('#needs').hidden = !l.needs; $('#holding').hidden = !l.tool;
+  if (l.tool) $('#holding span').textContent = l.tool === 'esponja' ? 'Esfregue ele com o mouse até ficar limpo.' : 'Leve a comida até a boca dele com o mouse.';
+  if (l.needs) for (const r of $$('.need')) { const v = Math.round(l.needs[r.dataset.need]); r.querySelector('i').style.width = v + '%'; r.dataset.level = v < 20 ? 'bad' : v < 45 ? 'mid' : 'ok'; r.querySelector('output').textContent = v + '%'; }
+}
 
 let recording = null;
 function drawKeys() {
@@ -174,6 +188,7 @@ window.panel.on('state', (s) => {
 });
 window.panel.on('live', (l) => {
   $('#doing').textContent = l.doing;
+  drawNeeds(l);
   $('#mood').textContent = MOODS[l.mood] || '';
   $('#player').hidden = !(l.queue || /^(emote|anim:|dance)/.test(l.state));
   $('#now').textContent = l.doing;
