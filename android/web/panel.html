@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniBlox Pet</title>
+<style>
+  :root { color-scheme: light; --pink: #ff3478; --ink: #17111a; --soft: #5f5665; --plane: #f5f1f6; --line: #e4dde7; --lime: #c6ff3d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 Roboto, system-ui, sans-serif; padding-bottom: 40px; }
+  h1, h2, p { margin: 0; } h2 { font-size: 21px; line-height: 1.2; margin-bottom: 12px; } section { padding: 26px 18px 0; } [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; } button { border: 0; border-radius: 12px; min-height: 48px; padding: 0 18px; font-weight: 600; background: var(--plane); } button:active { opacity: .7; } button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .dark { background: var(--ink); color: #fff; } .lime { background: var(--lime); }
+  header { background: var(--pink); padding: 22px 18px 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: end; min-height: 232px; }
+  header > div { align-self: center; padding-bottom: 20px; } header h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.02em; } header p { margin: 8px 0 16px; } header img { width: 150px; height: 200px; object-fit: contain; object-position: 50% 100%; }
+  #msg { background: var(--ink); color: #fff; padding: 14px 18px; }
+  .line { display: flex; gap: 8px; } .line input { flex: 1; min-width: 0; border: 0; background: var(--plane); border-radius: 12px; padding: 0 14px; } .line + .line { margin-top: 8px; } .line > button { flex: 1; } .line input + button { flex: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .grid button { padding: 0 6px; font-weight: 500; }
+  label { display: block; padding: 12px 0; border-top: 1px solid var(--line); } label:first-of-type { border: 0; padding-top: 0; } label span { display: flex; justify-content: space-between; } input[type=range] { width: 100%; height: 32px; accent-color: var(--pink); margin: 4px 0 0; } input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--pink); } output, small { color: var(--soft); font-size: 14.5px; }
+  .map { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--ink); color: #fff; text-align: left; border-radius: 16px; } .map img { width: 100%; height: 200px; object-fit: cover; object-position: 50% 0; display: block; } .map > span { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 20px; } .map i { font: 700 14px Roboto, sans-serif; background: var(--lime); color: var(--ink); border-radius: 6px; padding: 2px 8px; }
+  .maps { display: grid; gap: 10px; } .maps .small { display: flex; align-items: center; } .maps .small img { width: 116px; height: 72px; flex: none; } .maps [data-m=onyx] img { object-fit: contain; background: #0a0810; object-position: 50% 50%; } .maps .small span { font-size: 16px; }
+  .help { color: var(--soft); font-size: 14.5px; margin-top: 10px; } .help button { min-height: 0; padding: 0; background: none; text-decoration: underline; color: var(--ink); }
+</style>
+</head>
+<body>
+<header><div><h1>MiniBlox Pet</h1><p id="who">Seu avatar solto na tela do celular</p><button class="dark" id="go">Soltar na tela</button></div><img id="photo" alt="" hidden></header>
+<p id="msg" role="status" hidden></p>
+
+<section><h2>Sua skin</h2>
+  <form class="line" id="user"><input id="name" maxlength="20" placeholder="nome de usuário" aria-label="Nome de usuário do Roblox" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="dark">Usar</button></form>
+  <div class="line"><button id="login">Entrar no Roblox</button><button id="logout" hidden>Trocar de conta</button></div>
+  <p class="help" id="acc">O Roblox só libera o avatar com a conta aberta. Você entra na página deles, e o MiniBlox Pet não vê a sua senha.</p>
+</section>
+
+<section id="orders" hidden><h2>Mandar nele</h2><div class="grid"><button data-c="dance">Dançar</button><button data-c="chair">Sentar</button><button data-c="sleep">Dormir</button><button data-c="climb">Escalar</button><button data-c="run">Correr</button><button data-c="wave">Acenar</button><button data-c="cheer">Comemorar</button><button data-c="fall">Descer</button><button data-c="idle">Parar</button></div></section>
+<section id="emotes" hidden><h2>Seus emotes</h2><div class="grid"></div></section>
+
+<section><h2>Jeito dele</h2>
+  <label><span>Tamanho <output id="sizeOut"></output></span><input type="range" id="scale" min="0.35" max="1.1" step="0.05"></label>
+  <label><span>Modo calmo <input type="checkbox" id="calm"></span><small>Fica embaixo, sem escalar</small></label>
+</section>
+
+<section><h2>Mapas da X-NEXUS</h2><div class="maps">
+  <button class="map" data-m="sexto"><img src="img/sexto.jpg" alt=""><span>Entrar no 6º Andar <i>18+</i></span></button>
+  <button class="map small" data-m="onyx"><img src="img/onyx.jpg" alt=""><span>Onyx City RP</span></button>
+  <button class="map small" data-m="baile"><img src="img/baile.jpg" alt=""><span>Baile da França RP</span></button>
+  <button class="map small" data-m="resgate"><img src="img/resgate.jpg" alt=""><span>Resgate nos Telhados</span></button>
+  </div><div class="line" style="margin-top:10px"><button id="community">Comunidade</button><button id="site">Abrir o site</button></div></section>
+
+<section><h2>App</h2><div class="line"><button id="update">Procurar atualização</button></div><p class="help" id="upText"></p>
+  <p class="help">Se o celular não deixar ligar a permissão "Sobrepor a outros apps", <button id="info">abra as informações do app</button>, toque nos três pontos e em "Permitir configurações restritas".</p>
+  <p class="help" id="about"></p></section>
+
+<script>
+const $ = (id) => document.getElementById(id), A = window.Android;
+let s = {}, c = {}, emotesKey = '', face = '', next = null;
+const save = () => A.save(JSON.stringify(c));
+function draw() {
+  s = JSON.parse(A.state());
+  c = { username: '', scale: 0.55, calm: false, ...s.config };
+  $('go').textContent = s.running ? 'Tirar da tela' : 'Soltar na tela';
+  $('msg').hidden = !s.message; $('msg').textContent = s.message || '';
+  $('orders').hidden = !s.running;
+  $('who').textContent = c.username ? '@' + c.username : 'Seu avatar solto na tela do celular';
+  if (document.activeElement !== $('name')) $('name').value = c.username;
+  $('scale').value = c.scale; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; $('calm').checked = c.calm;
+  $('about').textContent = `MiniBlox Pet ${s.version || ''}. Projeto de fã, sem ligação com a Roblox Corporation. Usa o RoAvatar-Renderer (GPLv3).`;
+  const list = JSON.parse(s.emotes || '[]'), key = s.running + JSON.stringify(list);
+  if (key !== emotesKey) {
+    emotesKey = key;
+    $('emotes').hidden = !s.running || !list.length;
+    $('emotes').lastElementChild.replaceChildren(...list.map((e, i) => { const b = document.createElement('button'); b.textContent = e.name; b.dataset.c = 'emote' + i; return b; }));
+  }
+}
+async function account() {
+  const r = await fetch('/me').catch(() => null), me = r && r.ok ? await r.json() : null;
+  $('login').hidden = !!me; $('logout').hidden = !me;
+  if (me) $('acc').textContent = me.name === c.username || !c.username ? `Conta aberta: @${me.name}.` : `Conta aberta: @${me.name}. Os emotes só aparecem quando a skin é da mesma conta.`;
+  if (me && !c.username) { c.username = me.name; save(); draw(); }
+  if (c.username && face !== c.username) {
+    const u = await (await fetch('/user?name=' + encodeURIComponent(c.username))).json().catch(() => ({}));
+    if (u.id) { face = c.username; $('photo').src = '/photo?id=' + u.id; $('photo').hidden = false; }
+  }
+}
+window.refresh = () => { draw(); account(); };
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.c) A.command(b.dataset.c); if (b && b.dataset.m) A.map(b.dataset.m); });
+$('go').onclick = () => { if (s.running) A.stop(); else if (!c.username) { $('name').focus(); $('msg').hidden = false; $('msg').textContent = 'Primeiro entre no Roblox ou escreva o seu nome de usuário.'; return; } else A.start(); setTimeout(draw, 500); };
+$('user').onsubmit = (e) => { e.preventDefault(); const v = $('name').value.trim().replace(/^@/, ''); if (!v) return; c.username = v; $('name').blur(); save(); draw(); account(); };
+$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('community').onclick = () => A.community(); $('site').onclick = () => A.site();
+$('scale').oninput = (e) => { c.scale = +e.target.value; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; }; $('scale').onchange = save;
+$('calm').onchange = (e) => { c.calm = e.target.checked; save(); };
+$('update').onclick = async () => {
+  if (next) return A.download(next.url);
+  $('upText').textContent = 'Procurando...';
+  const r = await fetch('/update').catch(() => null), i = r && r.ok ? (await r.json()).android : null;
+  if (!i) { $('upText').textContent = r && r.status === 404 ? 'A atualização pelo app ainda não foi ligada nesta versão.' : 'Não consegui procurar agora.'; return; }
+  const n = (v) => v.split('.').reduce((t, x) => t * 1000 + +x, 0);
+  if (n(i.version) <= n(s.version)) { $('upText').textContent = 'Você já está na versão mais nova.'; return; }
+  next = i; $('update').textContent = 'Baixar a versão ' + i.version; $('upText').textContent = 'Depois de baixar, abra o arquivo e toque em Atualizar.';
+};
+window.refresh();
+setInterval(() => { if (!document.hidden && document.activeElement !== $('scale')) draw(); }, 1200);
+</script>
+</body>
+</html>

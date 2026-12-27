@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MiniBlox Pet</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-dance" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></symbol>
+  <symbol id="i-mind" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M18 6l-1.8 1.8M7.8 16.2 6 18"/></symbol>
+  <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M7.5 3.5v17M7.5 12.5H17v8M7.5 5.5h1.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
+  <symbol id="i-here" viewBox="0 0 24 24"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><path d="M6 4l12 7.5-5.300 1.300L15.5 19l-2.600 1.100-2.700-6.2L6.5 17.5z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4l2.5 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.5 1.5M5 16a7.5 7.5 0 0 0 13.5-1.5M19.5 4v4.5H15M4.5 20v-4.5H9"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-6L9.5 12l1-5 3 2.5 3 1M13.5 13.5 15.5 16l.5 5M10.5 7 7.5 9v3"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.500v4M6 12.500h4M15.500 11.500v.01M17.500 13.500v.01"/></symbol>
+  <symbol id="i-climb" viewBox="0 0 24 24"><path d="M5 20 11 8l3.5 6 2-3L20 20zM16 4v4M14 6h4"/></symbol>
+</defs></svg>
+
+<div class="bar"><span id="where">Início</span><div><button data-do="minimize" aria-label="Minimizar"><svg><use href="#i-min"/></svg></button><button data-do="close" class="x" aria-label="Fechar painel"><svg><use href="#i-x"/></svg></button></div></div>
+
+<aside>
+  <nav>
+    <button data-page="home" aria-current="page"><svg><use href="#i-home"/></svg>Início</button>
+    <button data-page="dance"><svg><use href="#i-dance"/></svg>Danças</button>
+    <button data-page="maps"><svg><use href="#i-pad"/></svg>Mapas</button>
+    <button data-page="mind"><svg><use href="#i-mind"/></svg>Comportamento</button>
+    <button data-page="setup"><svg><use href="#i-gear"/></svg>Ajustes</button>
+  </nav>
+  <div><button class="btn full" id="upNav" data-do="update" hidden>Atualizar</button>
+  <button class="account" data-page="setup"><img id="face" alt="" hidden><span><b id="accName">Sem conta</b><small id="accNote">Entrar no Roblox</small></span></button></div>
+</aside>
+
+<main>
+  <div class="notice" id="notice" hidden><p></p><button class="btn" data-do="useLogged">Usar a skin da conta logada</button><button class="btn quiet" data-do="switchAccount">Trocar de conta</button></div>
+
+  <section id="home">
+    <div class="stage" id="stage" tabindex="0" aria-label="Prévia do boneco. Arraste para girar."><p class="load">Montando a prévia</p></div>
+    <div class="side">
+      <header><h1 id="doing">Parado</h1><p><span id="skinName"></span><span id="mood"></span></p></header>
+      <div class="actions">
+        <button data-cmd="come"><svg><use href="#i-here"/></svg>Vem cá</button>
+        <button data-cmd="dance"><svg><use href="#i-dance"/></svg>Dançar</button>
+        <button data-cmd="shoot"><svg><use href="#i-aim"/></svg>Atirar</button>
+        <button data-cmd="catch"><svg><use href="#i-mouse"/></svg>Pegar o mouse</button>
+        <button data-cmd="quick-sit"><svg><use href="#i-chair"/></svg>Sentar</button>
+        <button data-cmd="sleep"><svg><use href="#i-moon"/></svg>Dormir</button>
+      </div>
+      <details><summary>Mais ações</summary><div class="chips">
+        <button data-cmd="walk">Passear</button><button data-cmd="run">Correr</button><button data-cmd="climb">Escalar</button><button data-cmd="fall">Descer</button><button data-cmd="jump">Pular</button><button data-cmd="wave">Acenar</button><button data-cmd="cheer">Comemorar</button><button data-cmd="laugh">Rir</button><button data-cmd="chair">Puxar cadeira</button><button data-cmd="ledge">Sentar na barra</button><button data-cmd="idle">Parar</button>
+      </div></details>
+      <div class="skins"><h2>Skins salvas</h2><div id="skins"></div></div>
+    </div>
+  </section>
+
+  <section id="dance" hidden>
+    <div class="tools">
+      <label class="search"><svg><use href="#i-find"/></svg><input id="search" type="search" placeholder="Procurar" aria-label="Procurar dança ou pose"></label>
+      <div class="tabs" id="filters" role="group" aria-label="Filtrar"><button data-filter="all" aria-pressed="true">Todas</button><button data-filter="fav">Favoritas</button><button data-filter="own">Equipadas</button><button data-filter="danca">Danças</button><button data-filter="pose">Poses</button><button data-filter="recent">Recentes</button></div>
+    </div>
+    <div class="sub"><span id="count"></span><button class="btn quiet" id="playAll"><svg><use href="#i-play"/></svg>Tocar estas em sequência</button></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="maps" hidden>
+    <div class="hero"><img src="img/sexto.jpg" alt=""><div><h1>6º Andar <i>18+</i></h1><p>Prédio social com quartos, pets, rádio e mais de 200 danças.</p><button class="btn" data-map="sexto">Entrar no mapa</button></div></div>
+    <div class="maps">
+      <button data-map="onyx"><img src="img/onyx.jpg" alt=""><b>Onyx City RP</b><small>Entrar no mapa</small></button>
+      <button data-map="baile"><img src="img/baile.jpg" alt=""><b>Baile da França RP</b><small>Entrar no mapa</small></button>
+      <button data-map="resgate"><img src="img/resgate.jpg" alt=""><b>Resgate nos Telhados</b><small>Entrar no mapa</small></button>
+    </div>
+    <div class="card nexus"><img src="img/nexus.jpg" alt=""><span><b>X-NEXUS</b><small>A comunidade dos mapas no Roblox</small></span><button class="btn quiet" data-do="community">Entrar na comunidade</button><button class="btn quiet" data-do="site">Abrir o site</button></div>
+  </section>
+
+  <section id="mind" hidden>
+    <div class="cols">
+      <div>
+        <h2>Quando está sozinho</h2>
+        <div class="card" id="freq"></div>
+        <h2>Onde ele pode andar</h2>
+        <div class="card"><div id="map"></div><p class="hint">Clique em uma tela para liberar ou bloquear.</p></div>
+      </div>
+      <div>
+        <h2>Mouse</h2>
+        <div class="card">
+          <label class="row"><span>Caçar o mouse<small>Por chão, paredes e teto</small></span><input type="checkbox" data-opt="follow"></label>
+          <label class="row"><span>Segurar quando pegar<small>Esc, clicar nele ou sacudir solta antes</small></span><input type="checkbox" data-opt="catching"></label>
+          <label class="slide"><span>Segura por <output data-for="holdSeconds"></output></span><input type="range" min="3" max="30" step="1" data-opt="holdSeconds" data-unit=" s"></label>
+        </div>
+        <h2>Jeito de ser</h2>
+        <div class="card">
+          <label class="row"><span>Modo calmo<small>Fica no chão e não atira</small></span><input type="checkbox" data-opt="calm"></label>
+          <label class="row"><span>Humor<small>Sono de madrugada, animado quando você brinca</small></span><input type="checkbox" data-opt="useMood"></label>
+          <label class="row"><span>Dançar com a música<small>Mede só o volume do som do PC, sem gravar</small></span><input type="checkbox" data-opt="listen"></label>
+          <label class="row"><span>Modo jogo<small>Sai da tela que tiver um jogo em tela cheia</small></span><input type="checkbox" data-opt="gameMode"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup" hidden>
+    <div class="cols">
+      <div>
+        <h2>Boneco</h2>
+        <div class="card">
+          <label class="slide"><span>Tamanho <output data-for="scale"></output></span><input type="range" min="0.4" max="2.4" step="0.05" data-opt="scale" data-percent></label>
+          <div class="pick"><span>Arma</span><div class="tabs" data-pick="weapon"><button data-value="pistola">Pistola</button><button data-value="awp">AWP</button><button data-value="camuflada">AWP camuflada</button><button data-value="vermelha">Sniper vermelha</button><button data-value="brinquedo">Brinquedo</button></div></div>
+          <div class="pick"><span>Cadeira</span><div class="tabs" data-pick="chair"><button data-value="escritorio">Escritório</button><button data-value="madeira">Madeira</button></div></div>
+          <label class="slide"><span>Som dos tiros <output data-for="volume"></output></span><input type="range" min="0" max="1" step="0.05" data-opt="volume" data-percent></label>
+        </div>
+        <h2>Conta e skin</h2>
+        <div class="card">
+          <form class="line" id="user"><input type="text" id="name" maxlength="20" placeholder="nome de usuário" aria-label="Nome de usuário do Roblox"><button class="btn">Puxar skin</button></form>
+          <div class="line"><button class="btn quiet" data-do="refresh"><svg><use href="#i-sync"/></svg>Atualizar</button><button class="btn quiet" data-do="switchAccount">Trocar de conta</button></div>
+        </div>
+      </div>
+      <div>
+        <h2>Aparência do painel</h2>
+        <div class="card">
+          <div class="pick"><span>Tema</span><div class="tabs" data-pick="theme"><button data-value="sistema">Do Windows</button><button data-value="claro">Claro</button><button data-value="escuro">Escuro</button></div></div>
+          <div class="pick"><span>Cor</span><div class="colors" data-pick="accent"><button data-value="azul" aria-label="Azul"></button><button data-value="vermelho" aria-label="Vermelho"></button><button data-value="verde" aria-label="Verde"></button><button data-value="amarelo" aria-label="Amarelo"></button></div></div>
+        </div>
+        <h2>Atalhos</h2>
+        <div class="card" id="keys"></div>
+        <h2>Programa</h2>
+        <div class="card">
+          <label class="row"><span>Abrir junto com o Windows<small>Só o boneco, sem este painel</small></span><input type="checkbox" id="startup"></label>
+          <p class="hint" id="upText" hidden></p>
+          <button class="btn quiet full" id="upBtn" data-do="update">Procurar atualização</button>
+          <button class="btn quiet full" data-do="quit">Fechar o boneco</button>
+          <p class="hint" id="about"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="player" hidden><span id="now"></span><small id="pos"></small><label>Troca a cada <input type="number" min="5" max="60" id="secs"> s</label><button data-do="next" aria-label="Próxima"><svg><use href="#i-next"/></svg></button><button data-do="stop" aria-label="Parar"><svg><use href="#i-stop"/></svg></button></footer>
+<div id="toast" role="status" hidden></div>
+<script src="draco_decoder.js"></script>
+<script src="panel.js"></script>
+<script type="module" src="ui/preview.js"></script>
+</body>
+</html>

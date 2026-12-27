@@ -1,0 +1,89 @@
+package br.xnexus.minibloxpet;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebView;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Painel: conta, skin, comandos, mapas e atualização. */
+public final class PanelActivity extends Activity {
+    private WebView web;
+    private boolean wantsStart;
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        web = new WebView(this);
+        Local.prepare(web);
+        web.setWebViewClient(new Local(this));
+        web.addJavascriptInterface(new Bridge(), "Android");
+        setContentView(web);
+        web.setFitsSystemWindows(true);
+        web.loadUrl(Local.BASE + "app/panel.html");
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        web.evaluateJavascript("window.refresh && refresh()", null);
+        if (wantsStart && Settings.canDrawOverlays(this)) start();
+        wantsStart = false;
+    }
+    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    private void start() {
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1);
+        startService(new Intent(this, PetService.class));
+    }
+
+    private SharedPreferences prefs() { return PetService.prefs(this); }
+
+    private final class Bridge {
+        @JavascriptInterface public String state() {
+            try {
+                return new JSONObject().put("config", new JSONObject(prefs().getString("config", "{}"))).put("running", PetService.current != null)
+                    .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("emotes", prefs().getString("emotes", "[]"))
+                    .put("message", prefs().getString("message", "")).put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).toString();
+            } catch (Exception e) { return "{\"config\":{}}"; }
+        }
+        @JavascriptInterface public void save(final String json) {
+            try { new JSONObject(json); } catch (JSONException e) { return; }
+            prefs().edit().putString("config", json).apply();
+            runOnUiThread(new Runnable() { @Override public void run() { if (PetService.current != null) PetService.current.config(json); } });
+        }
+        @JavascriptInterface public void command(final String name) {
+            if (!name.matches("[a-z]+[0-9]*")) return;
+            runOnUiThread(new Runnable() { @Override public void run() { if (PetService.current != null) PetService.current.command(name); } });
+        }
+        @JavascriptInterface public void start() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (Settings.canDrawOverlays(PanelActivity.this)) { PanelActivity.this.start(); return; }
+                wantsStart = true;
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            } });
+        }
+        @JavascriptInterface public void appInfo() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        @JavascriptInterface public void stop() { stopService(new Intent(PanelActivity.this, PetService.class)); }
+        @JavascriptInterface public void login() { startActivity(new Intent(PanelActivity.this, LoginActivity.class)); }
+        @JavascriptInterface public void logout() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                CookieManager.getInstance().removeAllCookies(new ValueCallback<Boolean>() {
+                    @Override public void onReceiveValue(Boolean done) { CookieManager.getInstance().flush(); startActivity(new Intent(PanelActivity.this, LoginActivity.class)); }
+                });
+            } });
+        }
+        @JavascriptInterface public void map(String name) { Local.openMap(PanelActivity.this, name); }
+        @JavascriptInterface public void community() { Local.view(PanelActivity.this, Links.COMMUNITY); }
+        @JavascriptInterface public void site() { Local.view(PanelActivity.this, Links.SITE); }
+        @JavascriptInterface public void download(String url) { if (url.startsWith("https://github.com/")) Local.view(PanelActivity.this, url); }
+    }
+}

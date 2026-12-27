@@ -1,0 +1,12 @@
+{
+  "windows": {
+    "version": "7.1.0",
+    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.1.0.asar",
+    "sha256": "9bc1215c75d35cc492b5e1b1ebf2b30b5ad479fef6fed002fcbc82a51108c7e0",
+    "notes": "Mapas no painel e botão Atualizar."
+  },
+  "android": {
+    "version": "1.1.0",
+    "url": "https://github.com/pedrohenriquefsp225-gif/miniblox-pet/releases/latest/download/MiniBloxPet.apk"
+  }
+}

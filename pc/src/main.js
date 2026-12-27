@@ -1,0 +1,461 @@
+// Processo principal: uma janela transparente por tela, painel, menu, atalhos e avatar.
+const { app, BrowserWindow, Menu, Tray, ipcMain, screen, nativeImage, globalShortcut, nativeTheme, desktopCapturer, session, shell } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const net = require('./network');
+const native = require('./native');
+const { Brain } = require('./brain');
+const update = require('./update');
+const LINKS = require('./links');
+const VERSION = require('../package.json').version;
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+const HIDDEN = process.argv.includes('--quieto'); // aberto junto com o Windows: sem painel
+
+const DEFAULTS = {
+  username: '', scale: 1, follow: false, calm: false, catching: true, holdSeconds: 10, useMood: true, gameMode: true, listen: false,
+  freq: { walk: 6, run: 2, climb: 4, dance: 6, sit: 4, sleep: 2, shoot: 2, react: 4 },
+  weapon: 'pistola', chair: 'escritorio', volume: 0, screensOff: [], favorites: [], recent: [], skins: [],
+  theme: 'sistema', accent: 'azul', danceSeconds: 15,
+  keys: { panel: 'Ctrl+Alt+P', follow: 'Ctrl+Alt+S', come: 'Ctrl+Alt+B', shoot: '' },
+};
+let config = structuredClone(DEFAULTS);
+let windows = [], tray, loginWin, panel, brain;
+let avatar = null, account = null, emotes = [], dances = [], playing = '';
+let asking = false, freshLogin = false, busyScreen = null, hiddenForGame = false, badKeys = [];
+const portraits = new Map();
+
+const configPath = () => path.join(app.getPath('userData'), 'config.json');
+function loadConfig() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+    config = { ...config, ...saved, freq: { ...config.freq, ...saved.freq }, keys: { ...config.keys, ...saved.keys } };
+  } catch {}
+}
+let saving;
+function saveConfig() {
+  clearTimeout(saving);
+  saving = setTimeout(() => { try { fs.writeFileSync(configPath(), JSON.stringify(config)); } catch {} }, 200);
+}
+// Registro para achar problemas. Não guarda senha nem sessão.
+function log(...items) {
+  try { fs.appendFileSync(path.join(process.resourcesPath, '..', 'boneco-log.txt'), `${new Date().toLocaleTimeString('pt-BR')} ${items.join(' ')}\n`); } catch {}
+}
+// Danças do arquivo do usuário: só nomes e números; o Roblox entrega cada uma na hora de tocar.
+function loadDances() {
+  const mine = path.join(app.getPath('userData'), 'dancas.json'), old = path.join(process.resourcesPath, 'dancas.json');
+  try { if (!fs.existsSync(mine) && fs.existsSync(old)) fs.copyFileSync(old, mine); } catch {} // a lista acompanha quem passa a usar o instalador
+  try { dances = JSON.parse(fs.readFileSync(fs.existsSync(mine) ? mine : old, 'utf8')).filter((d) => /^\d+$/.test(d.id)); } catch { dances = []; }
+}
+
+// ---------- telas ----------
+const alive = () => windows.filter((w) => !w.isDestroyed());
+const send = (channel, data) => alive().forEach((w) => w.webContents.send(channel, data));
+const primary = () => alive()[0];
+const displays = () => {
+  const first = screen.getPrimaryDisplay();
+  return [first, ...screen.getAllDisplays().filter((d) => d.id !== first.id)];
+};
+
+function refreshAreas() {
+  const all = displays();
+  let free = all.filter((d) => !config.screensOff.includes(d.id));
+  if (!free.length) free = all;
+  if (busyScreen !== null) free = free.filter((d) => d.id !== busyScreen);
+  hiddenForGame = !free.length; // só há a tela do jogo: ele some até o jogo acabar
+  if (hiddenForGame) { brain.letGo(); return; }
+  const taskbar = free.map((d) => d.bounds.y + d.bounds.height - d.workArea.y - d.workArea.height >= 24);
+  brain.setAreas(free.map((d) => d.workArea), taskbar);
+}
+
+function createWindows() {
+  alive().forEach((w) => w.destroy());
+  // A janela cobre também a barra de tarefas. Fica 1 px menor para o Windows não achar que é um jogo em tela cheia.
+  windows = displays().map(({ bounds: b }) => {
+    const area = { x: b.x, y: b.y + 1, width: b.width, height: b.height - 1 };
+    const win = new BrowserWindow({
+      ...area, transparent: true, frame: false, resizable: false, movable: false, focusable: false, // clicar nele não tira o foco do que você está usando
+      skipTaskbar: true, alwaysOnTop: true, hasShadow: false, fullscreenable: false, enableLargerThanScreen: true,
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false },
+    });
+    win.setBounds(area); // repetir corrige telas com escalas diferentes no Windows
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.setIgnoreMouseEvents(true);
+    win.loadFile(path.join(__dirname, 'index.html'));
+    return win;
+  });
+}
+
+// A barra de tarefas da tela principal volta sozinha para a frente; sem isto ela corta o boneco.
+function stayOnTop() {
+  if (hiddenForGame) return;
+  for (const win of alive()) {
+    const b = win.getBounds();
+    if (brain.x < b.x - 50 || brain.x > b.x + b.width + 50) continue;
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.moveTop();
+  }
+}
+
+// ---------- conta e avatar ----------
+function openLogin() {
+  if (loginWin) return loginWin.focus();
+  loginWin = new BrowserWindow({ width: 520, height: 760, title: 'Entrar no Roblox', autoHideMenuBar: true, alwaysOnTop: true, webPreferences: { partition: 'persist:roblox' } });
+  loginWin.loadURL('https://www.roblox.com/login');
+  const done = () => { if (loginWin && /roblox\.com\/([a-z-]+\/)?home/i.test(loginWin.webContents.getURL())) loginWin.close(); };
+  loginWin.webContents.on('did-navigate', done);
+  loginWin.webContents.on('did-navigate-in-page', done);
+  loginWin.on('closed', () => { loginWin = null; if (config.username) loadAvatar(config.username, false); });
+}
+
+async function switchAccount() {
+  await net.robloxSession().clearStorageData();
+  account = avatar = null;
+  freshLogin = true;
+  panelState();
+  openLogin();
+}
+
+function portraitOf(userId) {
+  if (portraits.has(userId)) return portraits.get(userId);
+  portraits.set(userId, null);
+  net.portrait(userId).then((p) => { portraits.set(userId, p); panelState(); }).catch(() => portraits.delete(userId));
+  return null;
+}
+
+async function loadAvatar(username, askLogin = true) {
+  send('status', 'Montando seu avatar...');
+  try {
+    const user = await net.findUser(username);
+    account = await net.loggedUser();
+    config.username = user.name;
+    saveConfig();
+    if (!account) {
+      panelState();
+      if (!askLogin) return send('status', 'Sem login, o Roblox não libera o avatar. Entre pela parte Ajustes do painel.');
+      send('status', 'Entre na sua conta na janela do Roblox que abriu.');
+      freshLogin = true;
+      return openLogin();
+    }
+    avatar = { userId: user.id, name: user.name, own: account.id === user.id };
+    portraits.delete(user.id);
+    log(`skin @${user.name} (${user.id}), conta @${account.name} (${account.id}), animacoes da conta: ${avatar.own}`);
+    panelState();
+    if (panel && !panel.isDestroyed()) panel.webContents.send('avatar', avatar);
+    if (freshLogin) { // os moldes de roupa só baixam com login: recarrega as janelas, que pedem o avatar ao abrir
+      freshLogin = false;
+      return alive().forEach((w) => w.reload());
+    }
+    // Uma tela carrega primeiro; as outras, logo depois.
+    alive().forEach((w, i) => setTimeout(() => !w.isDestroyed() && w.webContents.send('avatar', avatar), i * 6000));
+  } catch (err) {
+    send('status', err.message);
+    if (panel && !panel.isDestroyed()) panel.webContents.send('toast', err.message); else askUsername();
+  }
+}
+
+function askUsername() {
+  const win = primary();
+  if (!win) return;
+  asking = true;
+  win.setFocusable(true);
+  win.setIgnoreMouseEvents(false);
+  win.focus();
+  win.webContents.send('ask-username', config.username);
+}
+function stopAsking() {
+  asking = false;
+  const win = primary();
+  if (!win) return;
+  win.setFocusable(false);
+  win.setSkipTaskbar(true);
+  win.setIgnoreMouseEvents(true);
+}
+
+// Segurança: longe do boneco, nenhuma janela pode segurar o mouse.
+const catching = new Map();
+function freeMouse(view) {
+  const c = brain.cursor;
+  if (brain.state === 'held' || Math.hypot(c.x - view.x, c.y - view.y) < view.size * 1.9) return;
+  for (const win of alive()) {
+    if (catching.get(win) && !(asking && win === primary())) { catching.set(win, false); win.setIgnoreMouseEvents(true); }
+  }
+}
+
+// ---------- painel ----------
+function openPanel() {
+  if (panel && !panel.isDestroyed()) { panel.show(); return panel.focus(); }
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const width = Math.min(940, a.width - 40), height = Math.min(640, a.height - 40);
+  panel = new BrowserWindow({
+    width, height, minWidth: 760, minHeight: 520, x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2),
+    frame: false, title: 'MiniBlox Pet', backgroundColor: '#17191d', show: false, icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'panel-preload.js') },
+  });
+  panel.once('ready-to-show', () => panel.show());
+  panel.loadFile(path.join(__dirname, 'panel.html'));
+  panel.on('closed', () => { panel = null; }); // fechar libera a memória da prévia em 3D
+}
+
+const NAMES = { idle: 'Parado', walk: 'Passeando', run: 'Correndo', chase: 'Caçando o mouse', leap: 'Pulando no mouse', hold: 'Segurando o mouse', held: 'No seu mouse', fall: 'Caindo', jump: 'Pulando', chair: 'Na cadeira', ledge: 'Sentado na barra', sleep: 'Dormindo', shoot: 'Atirando', wave: 'Acenando', cheer: 'Comemorando', laugh: 'Rindo' };
+function doing() {
+  if (hiddenForGame) return 'Escondido por causa do jogo';
+  const s = brain.state;
+  if (s.startsWith('emote')) return emotes[+s.slice(5)]?.name || 'Dançando';
+  if (s.startsWith('anim:')) return dances.find((d) => d.id === s.slice(5))?.name || 'Dançando';
+  if (s === 'walk' && brain.surface !== 'floor') return brain.surface === 'ceil' ? 'Andando no teto' : 'Escalando a parede';
+  return NAMES[s] || 'Dançando';
+}
+
+function live() {
+  if (!panel || panel.isDestroyed()) return;
+  panel.webContents.send('live', { doing: doing(), mood: brain.mood(), joy: brain.joy, state: brain.state, queue: brain.queue && { at: brain.queue.at, total: brain.queue.list.length }, music: brain.music });
+}
+function panelState() {
+  if (!panel || panel.isDestroyed()) return;
+  panel.webContents.send('state', {
+    config, emotes, dances, playing, badKeys, avatar, account: account && { id: account.id, name: account.name },
+    photo: avatar && portraitOf(avatar.userId), skins: config.skins.map((s) => ({ ...s, photo: portraitOf(s.id) })),
+    displays: displays().map((d, i) => ({ id: d.id, ...d.bounds, main: i === 0, name: d.label || `Tela ${i + 1}` })),
+    startup: app.getLoginItemSettings({ args: ['--quieto'] }).openAtLogin, mouse: native.available(), version: VERSION, update: updating,
+  });
+}
+
+const RULES = {
+  scale: (v) => Math.max(0.4, Math.min(2.4, +v || 1)), volume: (v) => Math.max(0, Math.min(1, +v || 0)), holdSeconds: (v) => Math.max(3, Math.min(30, +v || 10)), danceSeconds: (v) => Math.max(5, Math.min(60, +v || 15)),
+  follow: Boolean, calm: Boolean, catching: Boolean, useMood: Boolean, gameMode: Boolean, listen: Boolean,
+  weapon: String, chair: String, theme: String, accent: String,
+  screensOff: (v) => v.filter(Number.isFinite), favorites: (v) => v.map(String).slice(0, 500),
+};
+function setOption(key, value) {
+  if (key.startsWith('freq.')) {
+    const k = key.slice(5);
+    if (k in DEFAULTS.freq) config.freq[k] = Math.max(0, Math.min(10, +value || 0));
+  } else if (RULES[key]) config[key] = RULES[key](value);
+  else return;
+  applyConfig(key);
+  saveConfig();
+  panelState();
+}
+function applyConfig(key) {
+  for (const k of ['scale', 'follow', 'calm', 'holdSeconds', 'useMood', 'freq']) brain[k] = config[k];
+  brain.catching = config.catching && native.available();
+  if ((key === 'follow' && !config.follow) || (key === 'catching' && !config.catching)) brain.letGo();
+  if (key === 'screensOff') refreshAreas();
+  if (key === 'gameMode' && !config.gameMode) { busyScreen = null; refreshAreas(); }
+  if (key === 'listen' || key === undefined) listen();
+  nativeTheme.themeSource = { claro: 'light', escuro: 'dark' }[config.theme] || 'system';
+  send('settings', { weapon: config.weapon, chair: config.chair, volume: config.volume });
+}
+function listen() {
+  brain.music = false;
+  const win = primary();
+  if (win && !win.webContents.isLoading()) win.webContents.executeJavaScript(`window.__listen?.(${!!config.listen}).catch((e) => pet.send('log', 'musica: ' + e.message))`, true).catch(() => {});
+}
+
+function command(name) {
+  if (hiddenForGame) return;
+  playing = /^(emote|anim:|dance\d)/.test(name) ? name : '';
+  if (playing) { config.recent = [playing, ...config.recent.filter((r) => r !== playing)].slice(0, 20); saveConfig(); }
+  if (name === 'quick-sit') name = brain.seat();
+  brain.command(name);
+  panelState();
+}
+
+const ACTIONS = { panel: openPanel, follow: () => setOption('follow', !config.follow), come: () => command('come'), shoot: () => command('shoot') };
+function registerKeys() {
+  globalShortcut.unregisterAll();
+  badKeys = [];
+  for (const [name, key] of Object.entries(config.keys)) {
+    if (!key || !ACTIONS[name]) continue;
+    let ok = false;
+    try { ok = globalShortcut.register(key, ACTIONS[name]); } catch {}
+    if (!ok) badKeys.push(name);
+  }
+}
+
+const PANEL = {
+  state: () => { panelState(); live(); if (avatar) panel.webContents.send('avatar', avatar); },
+  close: () => panel.close(), minimize: () => panel.minimize(), quit: () => app.quit(), switchAccount,
+  command: (v) => command(String(v)), option: (v) => setOption(String(v.key), v.value),
+  username: (v) => loadAvatar(String(v).trim()), refresh: () => config.username && loadAvatar(config.username),
+  useLogged: () => account && loadAvatar(account.name),
+  playList: (v) => { playing = ''; brain.playList(v.map(String).filter((x) => /^(emote\d+|anim:\d+|dance\d)$/.test(x)), config.danceSeconds); panelState(); },
+  next: () => brain.next(), stop: () => command('idle'),
+  saveSkin: () => { if (avatar && !config.skins.some((s) => s.id === avatar.userId)) { config.skins.push({ id: avatar.userId, name: avatar.name }); saveConfig(); panelState(); } },
+  dropSkin: (id) => { config.skins = config.skins.filter((s) => s.id !== id); saveConfig(); panelState(); },
+  key: (v) => { if (v.name in DEFAULTS.keys) { config.keys[v.name] = String(v.key || ''); saveConfig(); registerKeys(); panelState(); } },
+  pauseKeys: () => globalShortcut.unregisterAll(), resumeKeys: registerKeys,
+  map: (v) => openMap(String(v)), community: () => shell.openExternal(LINKS.COMMUNITY), site: () => shell.openExternal(LINKS.SITE),
+  update: () => (updating.next ? installUpdate() : checkUpdate(true)),
+  startup: (v) => { app.setLoginItemSettings({ openAtLogin: !!v, args: ['--quieto'] }); panelState(); },
+};
+
+// ---------- mapas, site e atualização ----------
+// Com o Roblox instalado entra direto no mapa; sem ele, abre a página do mapa no navegador.
+function openMap(name) {
+  const id = LINKS.MAPS[name];
+  if (!id) return;
+  const direct = !!app.getApplicationNameForProtocol('roblox://');
+  shell.openExternal(direct ? `roblox://experiences/start?placeId=${id}` : `https://www.roblox.com/games/start?placeId=${id}`).catch((err) => log('mapa: ' + err.message));
+}
+
+let updating = { text: '', next: null, busy: false };
+function setUpdate(data) { updating = { ...updating, ...data }; panelState(); }
+async function checkUpdate(asked) {
+  if (!LINKS.UPDATE) return asked && setUpdate({ text: 'A atualização pelo programa ainda não foi ligada nesta versão.' });
+  if (updating.busy) return;
+  if (asked) setUpdate({ text: 'Procurando...', busy: true });
+  try {
+    const next = await update.check(LINKS.UPDATE, VERSION);
+    setUpdate({ next, busy: false, text: next ? `Versão ${next.version} disponível. ${next.notes}` : 'Você já está na versão mais nova.' });
+  } catch (err) {
+    log('atualizacao: ' + err.message);
+    setUpdate({ busy: false, text: asked ? 'Não consegui procurar agora. ' + err.message : updating.text });
+  }
+}
+async function installUpdate() {
+  if (updating.busy) return;
+  setUpdate({ busy: true, text: 'Baixando...' });
+  try {
+    await update.install(updating.next);
+    log('atualizado para ' + updating.next.version);
+    app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--quieto') });
+    app.exit(0);
+  } catch (err) {
+    log('atualizacao: ' + err.message);
+    setUpdate({ busy: false, text: 'Não consegui atualizar. ' + err.message });
+  }
+}
+
+function menuTemplate() {
+  const act = (label, name) => ({ label, click: () => command(name) });
+  return [
+    { label: 'Abrir painel', click: openPanel },
+    { type: 'separator' },
+    { label: 'Caçar o mouse', type: 'checkbox', checked: config.follow, click: () => setOption('follow', !config.follow) },
+    { label: 'Modo calmo', type: 'checkbox', checked: config.calm, click: () => setOption('calm', !config.calm) },
+    { type: 'separator' },
+    act('Vem cá', 'come'), act('Dançar', 'dance'), act('Atirar', 'shoot'), act('Sentar', 'quick-sit'), act('Dormir', 'sleep'), act('Parar', 'idle'),
+    { type: 'separator' },
+    { label: 'Entrar no 6º Andar', click: () => openMap('sexto') },
+    { label: 'Comunidade X-NEXUS', click: PANEL.community },
+    { label: 'Abrir o site', click: PANEL.site },
+    { type: 'separator' },
+    { label: 'Fechar o boneco', click: () => app.quit() },
+  ];
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => brain && openPanel());
+
+app.whenReady().then(() => {
+  loadConfig();
+  loadDances();
+  brain = new Brain(displays().map((d) => d.workArea));
+  brain.dances = dances.filter((d) => d.kind === 'danca').map((d) => d.id);
+  refreshAreas();
+  brain.surface = 'floor';
+  brain.y = brain.A.y + brain.A.height;
+  brain.set('idle', 3);
+  // Som do computador para "dançar com a música": só o áudio, medido localmente.
+  session.defaultSession.setDisplayMediaRequestHandler((_req, done) => {
+    if (!config.listen) return done({});
+    desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).then((s) => done({ video: s[0], audio: 'loopback' })).catch(() => done({}));
+  });
+  createWindows();
+  applyConfig('');
+  registerKeys();
+  if (!HIDDEN) openPanel();
+  if (!native.available()) log('sem funcoes do Windows', native.error || '');
+
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')));
+  tray.setToolTip('MiniBlox Pet');
+  const popup = () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate()), screen.getCursorScreenPoint());
+  tray.on('click', openPanel);
+  tray.on('right-click', popup);
+
+  ipcMain.handle('request', (_e, url, options) => net.request(String(url), options));
+  ipcMain.on('panel', (e, action, value) => { if (panel && e.sender === panel.webContents && Object.hasOwn(PANEL, action)) PANEL[action](value); });
+  ipcMain.on('ready', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    applyConfig('');
+    if (win === primary()) listen();
+    if (avatar) return e.sender.send('avatar', avatar);
+    if (win !== primary()) return;
+    if (config.username) loadAvatar(config.username); else askUsername();
+  });
+  ipcMain.on('avatar-ready', (_e, info) => {
+    emotes = info.emotes;
+    brain.emotes = emotes.length;
+    brain.studs = info.height;
+    log(`pronto: altura ${info.height.toFixed(1)}, emotes ${emotes.length}`);
+    panelState();
+  });
+  ipcMain.on('avatar-error', (_e, err) => {
+    log('erro', err.status, err.type || '');
+    if (err.status === 401 || err.status === 403) { freshLogin = true; return openLogin(); }
+    send('status', `O Roblox não entregou o avatar (${err.type || 'erro ' + err.status}). Tente "Atualizar" no painel.`);
+  });
+  ipcMain.on('log', (_e, text) => log(String(text).slice(0, 300)));
+  ipcMain.on('username', (_e, name) => { stopAsking(); loadAvatar(String(name).trim()); });
+  ipcMain.on('ask-closed', stopAsking);
+  ipcMain.on('mouse', (e, over) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (win && !(asking && win === primary())) { catching.set(win, over); win.setIgnoreMouseEvents(!over); }
+  });
+  ipcMain.on('grab', () => brain.grab());
+  ipcMain.on('release', (e) => {
+    brain.release();
+    if (brain.clicked) { brain.clicked = false; e.sender.send('bar'); }
+  });
+  ipcMain.on('dance', () => command(brain.randomDance()));
+  ipcMain.on('quick', (_e, key) => (key === 'panel' ? openPanel() : key === 'map' ? openMap('sexto') : command({ chair: 'quick-sit' }[key] || key)));
+  ipcMain.on('menu', popup);
+  ipcMain.on('music', (_e, on) => {
+    if (brain.music === !!on) return;
+    brain.music = !!on && config.listen;
+    if (brain.music && brain.surface === 'floor' && !brain.holding && !brain.queue && brain.state !== 'held') brain.set(brain.randomDance(), 10);
+    else if (!brain.music && !brain.queue && /^(emote|anim:|dance)/.test(brain.state)) brain.left = Math.min(brain.left, 1);
+  });
+
+  let last = Date.now(), escOn = false;
+  setInterval(() => {
+    const now = Date.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (hiddenForGame) { for (const win of alive()) win.webContents.send('pet', { ...brain.view(), x: -1e6, mouse: { x: 0, y: 0 }, origin: win.getBounds() }); return; }
+    brain.cursor = screen.getCursorScreenPoint();
+    brain.step(dt);
+    const spot = brain.carry(dt);
+    if (spot) { native.moveMouse(spot); brain.cursor = spot; }
+    if (brain.holding !== escOn) { // Esc solta o mouse, só enquanto ele está preso
+      escOn = brain.holding;
+      if (escOn) globalShortcut.register('Escape', () => brain.letGo()); else globalShortcut.unregister('Escape');
+    }
+    const view = { ...brain.view(), mouse: brain.cursor };
+    freeMouse(view);
+    for (const win of alive()) win.webContents.send('pet', { ...view, origin: win.getBounds() });
+  }, 16);
+  setInterval(live, 500);
+  setTimeout(update.confirm, 20000);
+  setTimeout(checkUpdate, 8000);
+  setInterval(checkUpdate, 6 * 3600e3);
+  setInterval(stayOnTop, 600);
+  setInterval(() => {
+    let busy = null;
+    try { busy = config.gameMode ? native.fullscreenDisplay() : null; } catch (err) { log('tela cheia: ' + err.message); config.gameMode = false; }
+    if (busy !== busyScreen) { busyScreen = busy; refreshAreas(); }
+  }, 1500);
+
+  let rebuild;
+  const onDisplays = () => {
+    clearTimeout(rebuild);
+    rebuild = setTimeout(() => { refreshAreas(); createWindows(); panelState(); }, 800);
+  };
+  screen.on('display-added', onDisplays);
+  screen.on('display-removed', onDisplays);
+  screen.on('display-metrics-changed', onDisplays);
+});
+
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => {});
