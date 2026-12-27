@@ -1,12 +1,12 @@
 {
   "windows": {
-    "version": "7.1.1",
-    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.1.1.asar",
-    "sha256": "91d76ca5362cdfd81d82898ccc2f12b1962c277c6dd8abd217c600e3dea15ca3",
-    "notes": "Ícone novo."
+    "version": "7.2.0",
+    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.2.0.asar",
+    "sha256": "2f82bd2f53a2b3c3e939e8c21fc0bf112030d72ee50094b9c1f3643a6d85bb78",
+    "notes": "KILL e HEADSHOT nos apps, lista de apps em que ele não entra, Discord e lista de danças."
   },
   "android": {
-    "version": "1.1.1",
+    "version": "1.2.0",
     "url": "https://github.com/pedrohenriquefsp225-gif/miniblox-pet/raw/main/downloads/MiniBloxPet.apk"
   }
 }

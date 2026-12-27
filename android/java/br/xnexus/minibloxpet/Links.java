@@ -6,6 +6,8 @@ final class Links {
     static final String SITE = "https://pedrohenriquefsp225-gif.github.io/miniblox-pet/";
     static final String COMMUNITY = "https://www.roblox.com/communities/485429556";
 
+    static final String DISCORD = "https://discord.gg/Tr5cthRUxb";
+
     static String map(String name) {
         if ("sexto".equals(name)) return "99490476764742";
         if ("onyx".equals(name)) return "94464213232984";

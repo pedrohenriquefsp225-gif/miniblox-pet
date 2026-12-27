@@ -83,6 +83,7 @@ public final class PanelActivity extends Activity {
         }
         @JavascriptInterface public void map(String name) { Local.openMap(PanelActivity.this, name); }
         @JavascriptInterface public void community() { Local.view(PanelActivity.this, Links.COMMUNITY); }
+        @JavascriptInterface public void discord() { Local.view(PanelActivity.this, Links.DISCORD); }
         @JavascriptInterface public void site() { Local.view(PanelActivity.this, Links.SITE); }
         @JavascriptInterface public void download(String url) { if (url.startsWith("https://github.com/")) Local.view(PanelActivity.this, url); }
     }

@@ -44,7 +44,7 @@
   <button class="map small" data-m="onyx"><img src="img/onyx.jpg" alt=""><span>Onyx City RP</span></button>
   <button class="map small" data-m="baile"><img src="img/baile.jpg" alt=""><span>Baile da França RP</span></button>
   <button class="map small" data-m="resgate"><img src="img/resgate.jpg" alt=""><span>Resgate nos Telhados</span></button>
-  </div><div class="line" style="margin-top:10px"><button id="community">Comunidade</button><button id="site">Abrir o site</button></div></section>
+  </div><div class="line" style="margin-top:10px"><button id="community">Comunidade</button><button id="site">Abrir o site</button></div><div class="line"><button class="dark" id="discord">Entrar no Discord</button></div></section>
 
 <section><h2>App</h2><div class="line"><button id="update">Procurar atualização</button></div><p class="help" id="upText"></p>
   <p class="help">Se o celular não deixar ligar a permissão "Sobrepor a outros apps", <button id="info">abra as informações do app</button>, toque nos três pontos e em "Permitir configurações restritas".</p>
@@ -85,7 +85,7 @@ window.refresh = () => { draw(); account(); };
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.c) A.command(b.dataset.c); if (b && b.dataset.m) A.map(b.dataset.m); });
 $('go').onclick = () => { if (s.running) A.stop(); else if (!c.username) { $('name').focus(); $('msg').hidden = false; $('msg').textContent = 'Primeiro entre no Roblox ou escreva o seu nome de usuário.'; return; } else A.start(); setTimeout(draw, 500); };
 $('user').onsubmit = (e) => { e.preventDefault(); const v = $('name').value.trim().replace(/^@/, ''); if (!v) return; c.username = v; $('name').blur(); save(); draw(); account(); };
-$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('community').onclick = () => A.community(); $('site').onclick = () => A.site();
+$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('community').onclick = () => A.community(); $('site').onclick = () => A.site(); $('discord').onclick = () => A.discord();
 $('scale').oninput = (e) => { c.scale = +e.target.value; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; }; $('scale').onchange = save;
 $('calm').onchange = (e) => { c.calm = e.target.checked; save(); };
 $('update').onclick = async () => {

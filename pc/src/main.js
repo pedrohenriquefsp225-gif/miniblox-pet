@@ -1,9 +1,11 @@
 // Processo principal: uma janela transparente por tela, painel, menu, atalhos e avatar.
-const { app, BrowserWindow, Menu, Tray, ipcMain, screen, nativeImage, globalShortcut, nativeTheme, desktopCapturer, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Tray, ipcMain, screen, nativeImage, globalShortcut, nativeTheme, desktopCapturer, session, shell, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const net = require('./network');
+const { execFile } = require('child_process');
 const native = require('./native');
+const desk = require('./desk');
 const { Brain } = require('./brain');
 const update = require('./update');
 const LINKS = require('./links');
@@ -13,7 +15,8 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const HIDDEN = process.argv.includes('--quieto'); // aberto junto com o Windows: sem painel
 
 const DEFAULTS = {
-  username: '', scale: 1, follow: false, calm: false, catching: true, holdSeconds: 10, useMood: true, gameMode: true, listen: false,
+  username: '', scale: 1, follow: false, calm: false, catching: true, holdSeconds: 10, useMood: true, gameMode: true, listen: false, kills: true,
+  blocked: [{ exe: 'robloxplayerbeta.exe', name: 'Roblox' }], // apps em que ele não entra
   freq: { walk: 6, run: 2, climb: 4, dance: 6, sit: 4, sleep: 2, shoot: 2, react: 4 },
   weapon: 'pistola', chair: 'escritorio', volume: 0, screensOff: [], favorites: [], recent: [], skins: [],
   theme: 'sistema', accent: 'azul', danceSeconds: 15,
@@ -22,7 +25,7 @@ const DEFAULTS = {
 let config = structuredClone(DEFAULTS);
 let windows = [], tray, loginWin, panel, brain;
 let avatar = null, account = null, emotes = [], dances = [], playing = '';
-let asking = false, freshLogin = false, busyScreen = null, hiddenForGame = false, badKeys = [];
+let asking = false, freshLogin = false, busyScreens = [], hiddenForGame = false, badKeys = [];
 const portraits = new Map();
 
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
@@ -61,7 +64,7 @@ function refreshAreas() {
   const all = displays();
   let free = all.filter((d) => !config.screensOff.includes(d.id));
   if (!free.length) free = all;
-  if (busyScreen !== null) free = free.filter((d) => d.id !== busyScreen);
+  free = free.filter((d) => !busyScreens.includes(d.id));
   hiddenForGame = !free.length; // só há a tela do jogo: ele some até o jogo acabar
   if (hiddenForGame) { brain.letGo(); return; }
   const taskbar = free.map((d) => d.bounds.y + d.bounds.height - d.workArea.y - d.workArea.height >= 24);
@@ -199,7 +202,7 @@ function openPanel() {
 
 const NAMES = { idle: 'Parado', walk: 'Passeando', run: 'Correndo', chase: 'Caçando o mouse', leap: 'Pulando no mouse', hold: 'Segurando o mouse', held: 'No seu mouse', fall: 'Caindo', jump: 'Pulando', chair: 'Na cadeira', ledge: 'Sentado na barra', sleep: 'Dormindo', shoot: 'Atirando', wave: 'Acenando', cheer: 'Comemorando', laugh: 'Rindo' };
 function doing() {
-  if (hiddenForGame) return 'Escondido por causa do jogo';
+  if (hiddenForGame) return 'Escondido por causa de um app aberto';
   const s = brain.state;
   if (s.startsWith('emote')) return emotes[+s.slice(5)]?.name || 'Dançando';
   if (s.startsWith('anim:')) return dances.find((d) => d.id === s.slice(5))?.name || 'Dançando';
@@ -223,8 +226,9 @@ function panelState() {
 
 const RULES = {
   scale: (v) => Math.max(0.4, Math.min(2.4, +v || 1)), volume: (v) => Math.max(0, Math.min(1, +v || 0)), holdSeconds: (v) => Math.max(3, Math.min(30, +v || 10)), danceSeconds: (v) => Math.max(5, Math.min(60, +v || 15)),
-  follow: Boolean, calm: Boolean, catching: Boolean, useMood: Boolean, gameMode: Boolean, listen: Boolean,
+  follow: Boolean, calm: Boolean, catching: Boolean, useMood: Boolean, gameMode: Boolean, kills: Boolean, listen: Boolean,
   weapon: String, chair: String, theme: String, accent: String,
+  blocked: (v) => v.filter((b) => b && /^[^\\/]{1,80}\.exe$/i.test(b.exe)).slice(0, 60).map((b) => ({ exe: b.exe.toLowerCase(), name: String(b.name).slice(0, 60) })),
   screensOff: (v) => v.filter(Number.isFinite), favorites: (v) => v.map(String).slice(0, 500),
 };
 function setOption(key, value) {
@@ -242,11 +246,71 @@ function applyConfig(key) {
   brain.catching = config.catching && native.available();
   if ((key === 'follow' && !config.follow) || (key === 'catching' && !config.catching)) brain.letGo();
   if (key === 'screensOff') refreshAreas();
-  if (key === 'gameMode' && !config.gameMode) { busyScreen = null; refreshAreas(); }
+  if (key === 'gameMode' || key === 'blocked') watchScreens(true);
   if (key === 'listen' || key === undefined) listen();
   nativeTheme.themeSource = { claro: 'light', escuro: 'dark' }[config.theme] || 'system';
-  send('settings', { weapon: config.weapon, chair: config.chair, volume: config.volume });
+  send('settings', { weapon: config.weapon, chair: config.chair, volume: config.volume, kills: config.kills, who: avatar?.name || config.username });
 }
+// ---------- o que está na tela ----------
+let windowsNow = [], freeSince = 0;
+function watchScreens(now) {
+  if (!native.available()) return;
+  let busy = [];
+  try {
+    windowsNow = native.windows();
+    busy = desk.busyDisplays(windowsNow, displays(), config);
+  } catch (err) { if (!watchScreens.told) { watchScreens.told = true; log('janelas: ' + err.message); } return; }
+  const same = busy.length === busyScreens.length && busy.every((id) => busyScreens.includes(id));
+  if (same) { freeSince = 0; return; }
+  // Sai na hora, mas só volta depois de um instante, para não ficar pulando enquanto você troca de janela.
+  if (!now && busyScreens.some((id) => !busy.includes(id)) && busy.every((id) => busyScreens.includes(id)) && ++freeSince < 3) return;
+  freeSince = 0;
+  busyScreens = busy;
+  refreshAreas();
+}
+
+let icons = [], iconsAt = 0, targetsAt = 0;
+function readIcons() {
+  if (process.platform !== 'win32' || Date.now() - iconsAt < 60000) return;
+  iconsAt = Date.now();
+  execFile(process.execPath, [path.join(__dirname, 'icons.js'), path.join(process.resourcesPath, 'native', 'node_modules', 'koffi')],
+    { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeout: 8000, windowsHide: true, maxBuffer: 1e6 }, (err, out) => {
+      try { icons = JSON.parse(out).map((i) => ({ name: i.name || 'Ícone', ...screen.screenToDipRect(null, { x: i.x, y: i.y, width: i.width, height: i.height }) })); } catch { icons = []; }
+      if (err || !icons.length) log('icones da area de trabalho: ' + (err ? err.message.slice(0, 120) : 'nenhum'));
+      targetsAt = 0;
+    });
+}
+function sendTargets(now) {
+  if (!config.kills || now - targetsAt < 1500) return;
+  targetsAt = now;
+  readIcons();
+  const spot = brain.body(), bounds = displays().map((d) => d.bounds).find((b) => spot.x >= b.x && spot.x < b.x + b.width && spot.y >= b.y && spot.y < b.y + b.height);
+  if (bounds) send('targets', desk.targets(windowsNow, icons, bounds, config.blocked));
+}
+
+async function appList() {
+  try { windowsNow = native.windows(); } catch {}
+  const open = desk.openApps(windowsNow);
+  const list = await Promise.all(open.map(async (a) => ({ exe: a.exe, name: a.name, photo: await app.getFileIcon(a.file, { size: 'normal' }).then((i) => i.toDataURL(), () => '') })));
+  if (panel && !panel.isDestroyed()) panel.webContents.send('apps', list);
+}
+
+// Lista de danças (nome e número) que a pessoa escolhe no computador.
+async function addDances() {
+  const pick = await dialog.showOpenDialog(panel, { title: 'Escolha a lista de danças', filters: [{ name: 'Lista de danças', extensions: ['json'] }], properties: ['openFile'] });
+  if (pick.canceled) return;
+  try {
+    const more = JSON.parse(fs.readFileSync(pick.filePaths[0], 'utf8')).filter((d) => /^\d+$/.test(d.id)).slice(0, 2000)
+      .map((d) => ({ id: String(d.id), name: String(d.name || 'Dança').slice(0, 80), kind: d.kind === 'pose' ? 'pose' : 'danca' }));
+    if (!more.length) throw new Error('vazia');
+    dances = [...new Map([...dances, ...more].map((d) => [d.id, d])).values()];
+    fs.writeFileSync(path.join(app.getPath('userData'), 'dancas.json'), JSON.stringify(dances));
+    brain.dances = dances.filter((d) => d.kind === 'danca').map((d) => d.id);
+    panelState();
+    panel.webContents.send('toast', `${more.length} danças e poses na sua lista.`);
+  } catch { panel.webContents.send('toast', 'Este arquivo não é uma lista de danças.'); }
+}
+
 function listen() {
   brain.music = false;
   const win = primary();
@@ -286,7 +350,7 @@ const PANEL = {
   dropSkin: (id) => { config.skins = config.skins.filter((s) => s.id !== id); saveConfig(); panelState(); },
   key: (v) => { if (v.name in DEFAULTS.keys) { config.keys[v.name] = String(v.key || ''); saveConfig(); registerKeys(); panelState(); } },
   pauseKeys: () => globalShortcut.unregisterAll(), resumeKeys: registerKeys,
-  map: (v) => openMap(String(v)), community: () => shell.openExternal(LINKS.COMMUNITY), site: () => shell.openExternal(LINKS.SITE),
+  map: (v) => openMap(String(v)), community: () => shell.openExternal(LINKS.COMMUNITY), discord: () => shell.openExternal(LINKS.DISCORD), apps: appList, addDances, site: () => shell.openExternal(LINKS.SITE),
   update: () => (updating.next ? installUpdate() : checkUpdate(true)),
   startup: (v) => { app.setLoginItemSettings({ openAtLogin: !!v, args: ['--quieto'] }); panelState(); },
 };
@@ -353,6 +417,7 @@ function menuTemplate() {
     { type: 'separator' },
     { label: 'Entrar no 6º Andar', click: () => openMap('sexto') },
     { label: 'Comunidade X-NEXUS', click: PANEL.community },
+    { label: 'Discord', click: PANEL.discord },
     { label: 'Abrir o site', click: PANEL.site },
     { type: 'separator' },
     { label: 'Fechar o boneco', click: () => app.quit() },
@@ -425,6 +490,7 @@ app.whenReady().then(() => {
   ipcMain.on('dance', () => command(brain.randomDance()));
   ipcMain.on('quick', (_e, key) => (key === 'panel' ? openPanel() : key === 'map' ? openMap('sexto') : command({ chair: 'quick-sit' }[key] || key)));
   ipcMain.on('menu', popup);
+  ipcMain.on('turn', () => { if (brain.state === 'shoot') brain.dir *= -1; }); // o alvo está atrás dele
   ipcMain.on('music', (_e, on) => {
     if (brain.music === !!on) return;
     brain.music = !!on && config.listen;
@@ -445,6 +511,7 @@ app.whenReady().then(() => {
       escOn = brain.holding;
       if (escOn) globalShortcut.register('Escape', () => brain.letGo()); else globalShortcut.unregister('Escape');
     }
+    if (brain.state === 'shoot') sendTargets(now);
     const view = { ...brain.view(), mouse: brain.cursor };
     freeMouse(view);
     for (const win of alive()) win.webContents.send('pet', { ...view, origin: win.getBounds() });
@@ -455,11 +522,8 @@ app.whenReady().then(() => {
   setTimeout(checkUpdate, 8000);
   setInterval(checkUpdate, 6 * 3600e3);
   setInterval(stayOnTop, 600);
-  setInterval(() => {
-    let busy = null;
-    try { busy = config.gameMode ? native.fullscreenDisplay() : null; } catch (err) { log('tela cheia: ' + err.message); config.gameMode = false; }
-    if (busy !== busyScreen) { busyScreen = busy; refreshAreas(); }
-  }, 1500);
+  watchScreens(true);
+  setInterval(watchScreens, 800, false);
 
   let rebuild;
   const onDisplays = () => {

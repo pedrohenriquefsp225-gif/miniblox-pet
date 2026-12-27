@@ -22,6 +22,8 @@ let yaw = 0, angle = 0, squash = 0, lastState = '', canvasPx = 0, playing = '';
 let over = false, dragging = false, tick = 0, drop = 0;
 const auth = new Authentication();
 let armory, effects, chair, bar, settings = { weapon: 'pistola', chair: 'escritorio', volume: 0 }, aim = 0, reload = 0, shotAt = null, hooked = null, sight = null, wait = 0, twoHands = false;
+let targets = [], prey = null, turned = 0;
+const hurt = new Map(); // vida e morte dos alvos: some depois de um tempo
 
 // Estados do cérebro → animações. As do pacote do usuário vêm pelo nome; as outras são as grátis do Roblox.
 const SIT = 'id.2506281703';
@@ -156,7 +158,13 @@ function shooting(dt) {
   const hand = onScreen('RightHand') || onScreen('Right Arm');
   if (!hand) return;
   const { sniper, tip } = armory.info;
-  if (!shotAt) { // próximo alvo: um ponto qualquer da tela, à frente dele
+  if (!shotAt && settings.kills) prey = choosePrey(hand);
+  if (!shotAt && prey) {
+    const miss = !sniper && Math.random() < 0.15, off = miss ? 46 + Math.random() * 40 : 7, a = Math.random() * 6.28;
+    shotAt = { x: prey.x - view.origin.x + Math.cos(a) * off, y: prey.y - view.origin.y + Math.sin(a) * off, miss };
+    reload = wait = sniper ? 1.7 : 0.38 + Math.random() * 0.35;
+    sight = sight || { x: shotAt.x + (Math.random() - 0.5) * 260, y: Math.max(40, shotAt.y - 120) };
+  } else if (!shotAt) { // próximo alvo: um ponto qualquer da tela, à frente dele
     const c = Math.cos(angle), s = Math.sin(angle), far = 250 + Math.random() * 650, side = (Math.random() - 0.62) * 420;
     const lx = far * view.dir;
     const clampX = (v) => Math.max(40, Math.min(innerWidth - 40, v)), clampY = (v) => Math.max(40, Math.min(innerHeight - 80, v));
@@ -175,10 +183,34 @@ function shooting(dt) {
   pointArm(point);
   if (reload <= 0 && view.t > 0.5) {
     const d = Math.hypot(point.x - hand.x, point.y - hand.y) || 1, out = view.size * tip;
-    effects.shoot({ x: hand.x + (point.x - hand.x) / d * out, y: hand.y + (point.y - hand.y) / d * out }, point, view.size, settings.volume, sniper);
+    effects.shoot({ x: hand.x + (point.x - hand.x) / d * out, y: hand.y + (point.y - hand.y) / d * out }, point, view.size, settings.volume, sniper, strike(prey, shotAt.miss, sniper));
     armory.kick();
     shotAt = null;
   }
+}
+
+// O mais perto entre os alvos vivos à frente dele; se só houver atrás, ele se vira.
+function choosePrey(hand) {
+  const now = performance.now(), c = Math.cos(angle), s = Math.sin(angle);
+  for (const [id, h] of hurt) if (now > h.until) hurt.delete(id);
+  if (prey && targets.some((t) => t.id === prey.id) && !hurt.get(prey.id)?.dead) return prey; // termina o que começou
+  const alive = targets.filter((t) => !hurt.get(t.id)?.dead).map((t) => {
+    const dx = t.x - view.origin.x - hand.x, dy = t.y - view.origin.y - hand.y;
+    return { ...t, ahead: (dx * c - dy * s) * view.dir > view.size * 0.35, far: Math.hypot(dx, dy) * (0.6 + Math.random() * 0.8) * (t.icon ? 0.6 : 1) };
+  }).sort((a, b) => a.far - b.far);
+  const next = alive.find((t) => t.ahead);
+  if (!next && alive.length && now - turned > 1500) { turned = now; bridge.send('turn'); }
+  return next || null;
+}
+
+// O que acontece quando a bala chega.
+function strike(target, miss, sniper) {
+  if (!target || miss) return undefined;
+  const head = Math.random() < (sniper ? 0.6 : 0.28), was = hurt.get(target.id)?.damage || 0, damage = head || sniper ? 100 : Math.ceil(100 / target.hp) + Math.floor(Math.random() * 9);
+  const dead = was + damage >= 100;
+  hurt.set(target.id, { damage: was + damage, dead, until: performance.now() + (dead ? 25000 : 12000) });
+  const at = { x: target.x - view.origin.x, y: target.y - view.origin.y };
+  return () => (dead ? effects.kill(at, { name: target.name, who: settings.who, head, sniper, volume: settings.volume, icon: target.icon }) : effects.damage(at, damage));
 }
 
 async function loadAvatar(who) {
@@ -250,7 +282,7 @@ function update(dt) {
   const armed = state === 'shoot', reaching = view.holding || state === 'leap';
   aim = armed || reaching ? 1 : 0;
   twoHands = armed && !!armory.info.sniper;
-  if (armed) shooting(dt); else if (shotAt || sight) { shotAt = sight = null; effects.scope(null); }
+  if (armed) shooting(dt); else if (shotAt || sight) { shotAt = sight = prey = null; effects.scope(null); }
   if (reaching) pointArm({ x: view.mouse.x - view.origin.x, y: view.mouse.y - view.origin.y });
   avatar.animateOnce(dt * (state === 'walk' ? 0.9 : 1));
   armory.update(armed ? avatar.currentRig.FindFirstChild('RightHand') || avatar.currentRig.FindFirstChild('Right Arm') : null, info.height, dt);
@@ -375,6 +407,7 @@ bridge.on('bar', () => bar.show());
 bridge.on('settings', (data) => { settings = data; armory.choose(data.weapon); chair.choose(data.chair); });
 bridge.on('avatar', (data) => loadAvatar(data).catch((err) => { console.error(err); bridge.send('avatar-error', { status: 0, type: err.message }); }));
 bridge.on('status', (text) => showStatus(text));
+bridge.on('targets', (list) => { targets = list; });
 bridge.on('ask-username', (name) => { $('ask').hidden = false; $('name').value = name || ''; $('name').focus(); });
 
 window.__boxes = () => { // só nos testes: caixas no lugar das peças

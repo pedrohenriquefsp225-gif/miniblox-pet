@@ -71,7 +71,7 @@
       <label class="search"><svg><use href="#i-find"/></svg><input id="search" type="search" placeholder="Procurar" aria-label="Procurar dança ou pose"></label>
       <div class="tabs" id="filters" role="group" aria-label="Filtrar"><button data-filter="all" aria-pressed="true">Todas</button><button data-filter="fav">Favoritas</button><button data-filter="own">Equipadas</button><button data-filter="danca">Danças</button><button data-filter="pose">Poses</button><button data-filter="recent">Recentes</button></div>
     </div>
-    <div class="sub"><span id="count"></span><button class="btn quiet" id="playAll"><svg><use href="#i-play"/></svg>Tocar estas em sequência</button></div>
+    <div class="sub"><span id="count"></span><button class="btn quiet" id="playAll"><svg><use href="#i-play"/></svg>Tocar estas em sequência</button><button class="btn quiet" data-do="addDances">Adicionar lista de danças</button></div>
     <div id="list"></div>
   </section>
 
@@ -82,7 +82,7 @@
       <button data-map="baile"><img src="img/baile.jpg" alt=""><b>Baile da França RP</b><small>Entrar no mapa</small></button>
       <button data-map="resgate"><img src="img/resgate.jpg" alt=""><b>Resgate nos Telhados</b><small>Entrar no mapa</small></button>
     </div>
-    <div class="card nexus"><img src="img/nexus.jpg" alt=""><span><b>X-NEXUS</b><small>A comunidade dos mapas no Roblox</small></span><button class="btn quiet" data-do="community">Entrar na comunidade</button><button class="btn quiet" data-do="site">Abrir o site</button></div>
+    <div class="card nexus"><img src="img/nexus.jpg" alt=""><span><b>X-NEXUS</b><small>A comunidade dos mapas no Roblox</small></span><button class="btn quiet" data-do="community">Entrar na comunidade</button><button class="btn quiet" data-do="site">Abrir o site</button><button class="btn" data-do="discord">Entrar no Discord</button></div>
   </section>
 
   <section id="mind" hidden>
@@ -92,6 +92,8 @@
         <div class="card" id="freq"></div>
         <h2>Onde ele pode andar</h2>
         <div class="card"><div id="map"></div><p class="hint">Clique em uma tela para liberar ou bloquear.</p></div>
+        <h2>Apps em que ele não entra</h2>
+        <div class="card"><p class="hint" id="appsHint">Com um app marcado aberto na tela, ele vai para a outra. Se só houver uma tela, ele some até você fechar ou minimizar.</p><div id="apps"></div><button class="btn quiet full" data-do="apps">Procurar apps abertos</button></div>
       </div>
       <div>
         <h2>Mouse</h2>
@@ -119,6 +121,7 @@
           <label class="slide"><span>Tamanho <output data-for="scale"></output></span><input type="range" min="0.4" max="2.4" step="0.05" data-opt="scale" data-percent></label>
           <div class="pick"><span>Arma</span><div class="tabs" data-pick="weapon"><button data-value="pistola">Pistola</button><button data-value="awp">AWP</button><button data-value="camuflada">AWP camuflada</button><button data-value="vermelha">Sniper vermelha</button><button data-value="brinquedo">Brinquedo</button></div></div>
           <div class="pick"><span>Cadeira</span><div class="tabs" data-pick="chair"><button data-value="escritorio">Escritório</button><button data-value="madeira">Madeira</button></div></div>
+          <label class="row"><span>Kills nos apps<small>Ele mira nos ícones e janelas. É só efeito, nada fecha</small></span><input type="checkbox" data-opt="kills"></label>
           <label class="slide"><span>Som dos tiros <output data-for="volume"></output></span><input type="range" min="0" max="1" step="0.05" data-opt="volume" data-percent></label>
         </div>
         <h2>Conta e skin</h2>

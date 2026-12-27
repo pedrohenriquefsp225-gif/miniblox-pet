@@ -19,7 +19,7 @@ function go(page) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.page) go(b.dataset.page);
+  if (b.dataset.page) { go(b.dataset.page); if (b.dataset.page === 'mind') send('apps'); }
   if (b.dataset.cmd) send('command', b.dataset.cmd);
   if (b.dataset.do) send(b.dataset.do);
   if (b.dataset.map) { send('map', b.dataset.map); toast('Abrindo o Roblox'); }
@@ -120,6 +120,18 @@ function drawMap() {
   }));
 }
 
+let openNow = [];
+function drawApps() {
+  const no = state.config.blocked, all = [...openNow, ...no.filter((b) => !openNow.some((a) => a.exe === b.exe))];
+  $('#apps').replaceChildren(...all.sort((a, b) => a.name.localeCompare(b.name)).map((a) => {
+    const off = no.some((b) => b.exe === a.exe), box = el('input', { type: 'checkbox', checked: off });
+    box.onchange = () => option('blocked', box.checked ? [...no, { exe: a.exe, name: a.name }] : no.filter((b) => b.exe !== a.exe));
+    const name = el('span', {}, a.photo ? el('img', { src: a.photo, alt: '' }) : icon('pad'), a.name);
+    return el('label', { className: 'row app' }, name, box);
+  }));
+}
+window.panel.on('apps', (list) => { openNow = list; if (state) drawApps(); });
+
 function drawSkins() {
   const a = state.avatar, cards = state.skins.map((s) => {
     const x = el('i', { title: 'Remover' }, icon('x')); x.onclick = (e) => { e.stopPropagation(); send('dropSkin', s.id); };
@@ -158,7 +170,7 @@ window.panel.on('state', (s) => {
   $('#upNav').hidden = !u.next; $('#upNav').disabled = u.busy; $('#upNav').textContent = u.busy ? 'Atualizando' : 'Atualizar';
   const key = JSON.stringify([s.emotes, c.favorites, c.recent, s.playing, s.dances.length]);
   if (key !== listKey) { listKey = key; drawList(); }
-  drawKeys(); drawMap(); drawSkins();
+  drawKeys(); drawMap(); drawSkins(); drawApps();
 });
 window.panel.on('live', (l) => {
   $('#doing').textContent = l.doing;
