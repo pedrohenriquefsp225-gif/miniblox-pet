@@ -1,9 +1,9 @@
 {
   "windows": {
-    "version": "7.3.0",
-    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.3.0.asar",
-    "sha256": "1ba881f62fdd584e3d71bb3cbe5464e66e08e8e2942c9f3bb8e4b0c8aa7b1be4",
-    "notes": "Agora dá para cuidar dele: comida, banho, bolinha, carinho e sono."
+    "version": "7.3.1",
+    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.3.1.asar",
+    "sha256": "29193beff54101528fda62b76c16f70c9f78f5e61d2d5c5ea2474dc2736d42a7",
+    "notes": "Danças da X-NEXUS já vêm no programa."
   },
   "android": {
     "version": "1.2.0",

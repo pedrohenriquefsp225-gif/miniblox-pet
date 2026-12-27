@@ -50,6 +50,7 @@ function loadDances() {
   const mine = path.join(app.getPath('userData'), 'dancas.json'), old = path.join(process.resourcesPath, 'dancas.json');
   try { if (!fs.existsSync(mine) && fs.existsSync(old)) fs.copyFileSync(old, mine); } catch {} // a lista acompanha quem passa a usar o instalador
   try { dances = JSON.parse(fs.readFileSync(fs.existsSync(mine) ? mine : old, 'utf8')).filter((d) => /^\d+$/.test(d.id)); } catch { dances = []; }
+  dances = [...new Map([...require('./dancas-xnexus.json'), ...dances].map((d) => [d.id, d])).values()]; // as da X-NEXUS vêm com o programa
 }
 
 // ---------- telas ----------
