@@ -148,7 +148,7 @@ footer { background: var(--plane); padding-block: 34px; color: var(--soft); font
 
 <script>
 {
-  const DOWNLOADS = { windows: 'https://github.com/pedrohenriquefsp225-gif/miniblox-pet/releases/latest/download/MiniBloxPet-Instalar.exe', android: 'https://github.com/pedrohenriquefsp225-gif/miniblox-pet/releases/latest/download/MiniBloxPet.apk' };
+  const DOWNLOADS = { windows: 'https://github.com/pedrohenriquefsp225-gif/miniblox-pet/releases/latest/download/MiniBloxPet-Instalar.exe', android: 'https://github.com/pedrohenriquefsp225-gif/miniblox-pet/raw/main/downloads/MiniBloxPet.apk' };
   for (const a of document.querySelectorAll('[data-link]')) {
     const url = DOWNLOADS[a.dataset.link];
     if (url) a.href = url; else { a.textContent = 'Download em breve'; a.setAttribute('aria-disabled', 'true'); }

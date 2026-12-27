@@ -4,7 +4,7 @@ Seu avatar do Roblox solto na tela do PC e do celular: ele anda, escala, dança 
 
 - **Site e downloads:** https://pedrohenriquefsp225-gif.github.io/miniblox-pet/
 - **Windows 10 e 11:** baixe o instalador em [Releases](https://github.com/pedrohenriquefsp225-gif/miniblox-pet/releases/latest) e abra. Depois, as versões novas chegam pelo botão Atualizar.
-- **Android 8 ou mais novo (teste):** baixe o APK na mesma página.
+- **Android 8 ou mais novo (teste):** baixe o [APK](https://github.com/pedrohenriquefsp225-gif/miniblox-pet/raw/main/downloads/MiniBloxPet.apk).
 
 ## Mapas da X-NEXUS
 
