@@ -18,12 +18,23 @@
   label { display: block; padding: 12px 0; border-top: 1px solid var(--line); } label:first-of-type { border: 0; padding-top: 0; } label span { display: flex; justify-content: space-between; } input[type=range] { width: 100%; height: 32px; accent-color: var(--pink); margin: 4px 0 0; } input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--pink); } output, small { color: var(--soft); font-size: 14.5px; }
   .map { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--ink); color: #fff; text-align: left; border-radius: 16px; } .map img { width: 100%; height: 200px; object-fit: cover; object-position: 50% 0; display: block; } .map > span { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 20px; } .map i { font: 700 14px Roboto, sans-serif; background: var(--lime); color: var(--ink); border-radius: 6px; padding: 2px 8px; }
   .maps { display: grid; gap: 10px; } .maps .small { display: flex; align-items: center; } .maps .small img { width: 116px; height: 72px; flex: none; } .maps [data-m=onyx] img { object-fit: contain; background: #0a0810; object-position: 50% 50%; } .maps .small span { font-size: 16px; }
+  header button + button { margin-top: 8px; background: #0000001c; } #unlock { background: var(--plane); margin-top: 0; padding-bottom: 20px; } #unlock button { background: #fff; margin-top: 10px; } #unlock button.dark { background: var(--ink); } .why { color: var(--soft); }
+  ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: n; } ol li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 14px 0; border-top: 1px solid var(--line); } ol li::before { content: counter(n); font-size: 22px; font-weight: 700; line-height: 1.2; color: #d3134f; } ol b, ol span { display: block; } ol span { color: var(--soft); font-size: 15px; }
   .help { color: var(--soft); font-size: 14.5px; margin-top: 10px; } .help button { min-height: 0; padding: 0; background: none; text-decoration: underline; color: var(--ink); }
 </style>
 </head>
 <body>
-<header><div><h1>MiniBlox Pet</h1><p id="who">Seu avatar solto na tela do celular</p><button class="dark" id="go">Soltar na tela</button></div><img id="photo" alt="" hidden></header>
+<header><div><h1>MiniBlox Pet</h1><p id="who">Seu avatar solto na tela do celular</p><button class="dark" id="go">Soltar na tela</button><button id="play">Brincar aqui dentro</button></div><img id="photo" alt="" hidden></header>
 <p id="msg" role="status" hidden></p>
+
+<section id="unlock" hidden><h2>O Android bloqueou. Libere assim:</h2>
+  <p class="why">Ele trava essa permissão em apps que não vieram da Play Store. Quem libera é você, só uma vez.</p>
+  <ol>
+    <li><div><b>Tente ligar a permissão</b><span>Vai aparecer o aviso de bloqueio. Toque em OK. Este passo é preciso para o próximo aparecer.</span><button id="try">Abrir a permissão</button></div></li>
+    <li><div><b>Libere nas informações do app</b><span>Toque nos três pontos, no canto de cima, e em "Permitir configurações restritas". Confirme com a sua senha ou digital.</span><button id="info">Abrir informações do app</button></div></li>
+    <li><div><b>Ligue a permissão</b><span>Agora ela deixa. Ligue "Permitir sobreposição a outros apps" e volte para cá.</span><button id="again" class="dark">Abrir a permissão de novo</button></div></li>
+  </ol>
+</section>
 
 <section><h2>Sua skin</h2>
   <form class="line" id="user"><input id="name" maxlength="20" placeholder="nome de usuário" aria-label="Nome de usuário do Roblox" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="dark">Usar</button></form>
@@ -47,7 +58,6 @@
   </div><div class="line" style="margin-top:10px"><button id="community">Comunidade</button><button id="site">Abrir o site</button></div><div class="line"><button class="dark" id="discord">Entrar no Discord</button></div></section>
 
 <section><h2>App</h2><div class="line"><button id="update">Procurar atualização</button></div><p class="help" id="upText"></p>
-  <p class="help">Se o celular não deixar ligar a permissão "Sobrepor a outros apps", <button id="info">abra as informações do app</button>, toque nos três pontos e em "Permitir configurações restritas".</p>
   <p class="help" id="about"></p></section>
 
 <script>
@@ -59,7 +69,7 @@ function draw() {
   c = { username: '', scale: 0.55, calm: false, ...s.config };
   $('go').textContent = s.running ? 'Tirar da tela' : 'Soltar na tela';
   $('msg').hidden = !s.message; $('msg').textContent = s.message || '';
-  $('orders').hidden = !s.running;
+  $('orders').hidden = !s.running; $('unlock').hidden = !s.blocked || s.overlay;
   $('who').textContent = c.username ? '@' + c.username : 'Seu avatar solto na tela do celular';
   if (document.activeElement !== $('name')) $('name').value = c.username;
   $('scale').value = c.scale; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; $('calm').checked = c.calm;
@@ -83,9 +93,14 @@ async function account() {
 }
 window.refresh = () => { draw(); account(); };
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.c) A.command(b.dataset.c); if (b && b.dataset.m) A.map(b.dataset.m); });
-$('go').onclick = () => { if (s.running) A.stop(); else if (!c.username) { $('name').focus(); $('msg').hidden = false; $('msg').textContent = 'Primeiro entre no Roblox ou escreva o seu nome de usuário.'; return; } else A.start(); setTimeout(draw, 500); };
+function needName() {
+  if (c.username) return true;
+  $('name').focus(); $('msg').hidden = false; $('msg').textContent = 'Primeiro entre no Roblox ou escreva o seu nome de usuário.';
+  return false;
+}
+$('go').onclick = () => { if (s.running) A.stop(); else if (needName()) A.start(); setTimeout(draw, 500); };
 $('user').onsubmit = (e) => { e.preventDefault(); const v = $('name').value.trim().replace(/^@/, ''); if (!v) return; c.username = v; $('name').blur(); save(); draw(); account(); };
-$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('community').onclick = () => A.community(); $('site').onclick = () => A.site(); $('discord').onclick = () => A.discord();
+$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('try').onclick = $('again').onclick = () => A.start(); $('play').onclick = () => { if (needName()) A.play(); }; $('community').onclick = () => A.community(); $('site').onclick = () => A.site(); $('discord').onclick = () => A.discord();
 $('scale').oninput = (e) => { c.scale = +e.target.value; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; }; $('scale').onchange = save;
 $('calm').onchange = (e) => { c.calm = e.target.checked; save(); };
 $('update').onclick = async () => {

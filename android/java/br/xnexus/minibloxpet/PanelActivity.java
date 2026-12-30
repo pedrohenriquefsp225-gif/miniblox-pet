@@ -33,9 +33,12 @@ public final class PanelActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
-        web.evaluateJavascript("window.refresh && refresh()", null);
-        if (wantsStart && Settings.canDrawOverlays(this)) start();
+        boolean allowed = Settings.canDrawOverlays(this);
+        if (allowed) prefs().edit().putBoolean("blocked", false).apply();
+        if (wantsStart && allowed) start();
+        else if (wantsStart) prefs().edit().putBoolean("blocked", true).apply(); // voltou sem conseguir ligar
         wantsStart = false;
+        web.evaluateJavascript("window.refresh && refresh()", null);
     }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
@@ -51,7 +54,7 @@ public final class PanelActivity extends Activity {
         @JavascriptInterface public String state() {
             try {
                 return new JSONObject().put("config", new JSONObject(prefs().getString("config", "{}"))).put("running", PetService.current != null)
-                    .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("emotes", prefs().getString("emotes", "[]"))
+                    .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("blocked", prefs().getBoolean("blocked", false)).put("android", Build.VERSION.SDK_INT).put("emotes", prefs().getString("emotes", "[]"))
                     .put("message", prefs().getString("message", "")).put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).toString();
             } catch (Exception e) { return "{\"config\":{}}"; }
         }
@@ -72,6 +75,7 @@ public final class PanelActivity extends Activity {
             } });
         }
         @JavascriptInterface public void appInfo() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        @JavascriptInterface public void play() { startActivity(new Intent(PanelActivity.this, PlayActivity.class)); }
         @JavascriptInterface public void stop() { stopService(new Intent(PanelActivity.this, PetService.class)); }
         @JavascriptInterface public void login() { startActivity(new Intent(PanelActivity.this, LoginActivity.class)); }
         @JavascriptInterface public void logout() {
