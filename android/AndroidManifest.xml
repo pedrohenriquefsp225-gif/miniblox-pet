@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.xnexus.minibloxpet" android:versionCode="7" android:versionName="1.4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.xnexus.minibloxpet" android:versionCode="8" android:versionName="1.5.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
   <application android:label="MiniBlox Pet" android:icon="@mipmap/icon" android:theme="@style/App" android:hardwareAccelerated="true" android:allowBackup="false" android:usesCleartextTraffic="false">
     <activity android:name=".PanelActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>
     <activity android:name=".LoginActivity" android:exported="false" android:label="Entrar no Roblox" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" />
     <!-- extractNativeLibs vira supportsPictureInPicture no build.sh: o kit de montagem (Android 6) nao conhece esse nome -->
-    <activity android:name=".PlayActivity" android:exported="false" android:extractNativeLibs="true" android:launchMode="singleTask" android:taskAffinity="br.xnexus.minibloxpet.janela" android:label="MiniBlox Pet" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+    <activity android:name=".PlayActivity" android:exported="false" android:extractNativeLibs="true" android:launchMode="singleTask" android:taskAffinity="br.xnexus.minibloxpet.janela" android:label="MiniBlox Pet" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
     <service android:name=".PetService" android:exported="false" />
+    <service android:name=".NoticeService" android:exported="true" android:label="Avisos do MiniBlox Pet" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+    </service>
   </application>
 </manifest>

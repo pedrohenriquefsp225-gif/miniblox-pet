@@ -1,150 +1,135 @@
 package br.xnexus.minibloxpet;
 
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import android.app.PendingIntent;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.util.Rational;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
-/** O boneco dentro do próprio app: não precisa da permissão de sobrepor. */
+/** O quarto dele: cuidados, danças, câmera e a janelinha flutuante. Não usa a permissão de sobrepor. */
 public final class PlayActivity extends Activity {
+    static volatile PlayActivity current;
+    private static boolean returnToScreen; // estava solto na tela antes de entrar no quarto
     private WebView web;
-    private FrameLayout room;
-    private TextView note;
-    private LinearLayout keys;
-    private float density = 1;
     private boolean floating;
+    private PermissionRequest asking;
+    private volatile PendingIntent message;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        density = getResources().getDisplayMetrics().density;
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setFitsSystemWindows(true);
-        page.setBackgroundColor(0xff17111a);
-        room = new FrameLayout(this);
-        room.setBackgroundColor(0xffff3478);
-        note = new TextView(this);
-        note.setTextColor(0xff17111a);
-        note.setTextSize(17);
-        note.setGravity(Gravity.CENTER);
-        note.setPadding(px(24), px(28), px(24), 0);
-        room.addView(note, new FrameLayout.LayoutParams(-1, -2));
-        page.addView(room, new LinearLayout.LayoutParams(-1, 0, 1));
-        keys = new LinearLayout(this);
-        keys.setOrientation(LinearLayout.VERTICAL);
-        page.addView(keys);
-        String[][] rows = { { "Janelinha por cima dos apps", "float" }, { "Dançar", "dance", "Sentar", "chair", "Dormir", "sleep" }, { "Escalar", "climb", "6º Andar", "map", "Voltar", "back" } };
-        for (String[] row : rows) {
-            LinearLayout line = new LinearLayout(this);
-            for (int i = 0; i < row.length; i += 2) {
-                final String action = row[i + 1];
-                TextView t = new TextView(this);
-                t.setText(row[i]);
-                t.setTextSize(16);
-                t.setGravity(Gravity.CENTER);
-                t.setTextColor("float".equals(action) ? 0xff17111a : "map".equals(action) ? 0xffc6ff3d : Color.WHITE);
-                GradientDrawable back = new GradientDrawable();
-                back.setColor("float".equals(action) ? 0xffc6ff3d : 0xff33283a);
-                back.setCornerRadius(px(12));
-                t.setBackground(back);
-                t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { act(action); } });
-                LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, px(50), 1);
-                at.setMargins(px(4), px(4), px(4), px(4));
-                line.addView(t, at);
-            }
-            keys.addView(line);
-        }
-        setContentView(page);
-        room.post(new Runnable() { @Override public void run() { open(); } }); // só depois de saber o tamanho do quarto
-        room.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if (web != null && (r - l != or - ol || b - t != ob - ot)) js("window.zanza&&zanza.area(" + area() + ")");
-            }
-        });
-    }
-
-    private void open() {
-        if (isFinishing() || web != null) return;
+        current = this;
+        if (PetService.current != null) { returnToScreen = true; stopService(new Intent(this, PetService.class)); }
         web = new WebView(this);
         Local.prepare(web);
-        web.setBackgroundColor(Color.TRANSPARENT);
-        web.setVerticalScrollBarEnabled(false);
-        web.setHorizontalScrollBarEnabled(false);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setBackgroundColor(0xff17111a);
         web.setWebViewClient(new Local(this));
-        web.addJavascriptInterface(new Bridge(), "Android");
-        web.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                int a = e.getActionMasked();
-                String kind = a == MotionEvent.ACTION_DOWN ? "down" : a == MotionEvent.ACTION_MOVE ? "move" : a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL ? "up" : null;
-                int[] at = new int[2];
-                room.getLocationOnScreen(at);
-                if (kind != null) js("zanza.touch('" + kind + "'," + (e.getRawX() - at[0]) / density + "," + (e.getRawY() - at[1]) / density + ")");
-                return true;
-            }
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(final PermissionRequest r) { runOnUiThread(new Runnable() { @Override public void run() { camera(r); } }); }
         });
-        room.addView(web, new FrameLayout.LayoutParams(px(160), px(160)));
-        web.loadUrl(Local.BASE + "app/pet.html");
+        web.addJavascriptInterface(new Bridge(), "Android");
+        setContentView(web);
+        web.setFitsSystemWindows(true);
+        web.loadUrl(Local.BASE + "app/room.html");
     }
-
-    private int px(float dp) { return Math.round(dp * density); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); String c = i.getStringExtra("command"); if (c != null) command(c); }
+    void command(String name) { js("window.zanza&&zanza.command('" + name + "')"); }
+    void config(String json) { js("window.zanza&&zanza.config(" + json + ")"); }
+    void notice(final String app, final String who, final String text, PendingIntent open) {
+        message = open;
+        runOnUiThread(new Runnable() { @Override public void run() { js("window.zanza&&zanza.notice(" + JSONObject.quote(app) + "," + JSONObject.quote(who) + "," + JSONObject.quote(text) + ")"); } });
+    }
     private void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
-    private String area() { return "{\"x\":0,\"y\":0,\"width\":" + room.getWidth() / density + ",\"height\":" + room.getHeight() / density + "}"; }
-    private void act(String action) {
-        if ("back".equals(action)) finish();
-        else if ("float".equals(action)) shrink();
-        else if ("map".equals(action)) Local.openMap(this, "sexto");
-        else js("zanza.command('" + action + "')");
+
+    // Só a câmera, só para a página do próprio app e só com o sim da pessoa.
+    private void camera(PermissionRequest r) {
+        boolean only = Local.BASE.startsWith(r.getOrigin().toString().replaceAll("/$", "")) && r.getResources().length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r.getResources()[0]);
+        if (!only) { r.deny(); return; }
+        if (checkSelfPermission("android.permission.CAMERA") == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+        asking = r;
+        requestPermissions(new String[] { "android.permission.CAMERA" }, 2);
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code != 2 || asking == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) asking.grant(asking.getResources()); else asking.deny();
+        asking = null;
     }
 
-    /** Janela flutuante do próprio Android, a mesma dos vídeos. Não usa a permissão de sobrepor. */
-    private void shrink() {
-        if (floating || web == null) return;
+    /** Janela flutuante do próprio Android, a mesma dos vídeos. */
+    private boolean shrink() {
+        if (floating || web == null) return floating;
         try {
             Class<?> type = Class.forName("android.app.PictureInPictureParams"), make = Class.forName("android.app.PictureInPictureParams$Builder");
-            Object builder = make.getConstructor().newInstance();
-            make.getMethod("setAspectRatio", android.util.Rational.class).invoke(builder, new android.util.Rational(3, 4));
-            floating = Boolean.TRUE.equals(Activity.class.getMethod("enterPictureInPictureMode", type).invoke(this, make.getMethod("build").invoke(builder)));
+            Object b = make.getConstructor().newInstance();
+            make.getMethod("setAspectRatio", Rational.class).invoke(b, new Rational(3, 4));
+            floating = Boolean.TRUE.equals(Activity.class.getMethod("enterPictureInPictureMode", type).invoke(this, make.getMethod("build").invoke(b)));
         } catch (Exception e) { floating = false; }
-        if (!floating) note.setText("Este celular não deixou abrir a janelinha. Veja se \"Picture-in-picture\" está ligado nas informações do app.");
-        else dress(true);
+        return floating;
     }
-    private void dress(boolean small) {
-        keys.setVisibility(small ? View.GONE : View.VISIBLE);
-        note.setVisibility(small ? View.GONE : View.VISIBLE);
-    }
-    // Chamado pelo Android 7 ou mais novo quando a janelinha abre ou fecha.
-    public void onPictureInPictureModeChanged(boolean small) { floating = small; dress(small); }
-    @Override protected void onUserLeaveHint() { super.onUserLeaveHint(); if (!isFinishing()) shrink(); } // saiu do app: continua na janelinha
-    @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); floating = false; }
-
+    public void onPictureInPictureModeChanged(boolean small) { floating = small; } // o Android chama ao abrir e fechar a janelinha
+    @Override protected void onUserLeaveHint() { super.onUserLeaveHint(); if (!isFinishing() && !returnToScreen && asking == null) shrink(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onPause() { if (web != null && !floating) web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { if (web != null) { room.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onStop() {
+        super.onStop();
+        if (web != null) web.onPause();
+        floating = false;
+        if (returnToScreen) finish(); // saiu do quarto: volta a andar na tela
+    }
+    @Override public void finish() {
+        if (returnToScreen && !isFinishing()) { returnToScreen = false; try { startService(new Intent(this, PetService.class)); } catch (IllegalStateException e) { /* app já em segundo plano */ } }
+        super.finish();
+    }
+    @Override protected void onDestroy() { if (current == this) current = null; if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 
     private final class Bridge {
-        @JavascriptInterface public String start() {
-            try { return new JSONObject().put("config", new JSONObject(PetService.prefs(PlayActivity.this).getString("config", "{}"))).put("area", new JSONObject(area())).toString(); }
-            catch (Exception e) { return "{\"config\":{},\"area\":" + area() + "}"; }
-        }
-        @JavascriptInterface public void move(final int x, final int y, final int side) {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                if (web == null) return;
-                if (web.getLayoutParams().width != side) { web.getLayoutParams().width = web.getLayoutParams().height = side; web.requestLayout(); }
-                web.setTranslationX(x);
-                web.setTranslationY(y);
-            } });
-        }
-        @JavascriptInterface public void bar(int x, int y) { runOnUiThread(new Runnable() { @Override public void run() { js("zanza.command('wave')"); } }); }
+        @JavascriptInterface public String start() { return PetService.begin(PlayActivity.this, "{\"x\":0,\"y\":0,\"width\":360,\"height\":560}", getIntent().getStringExtra("command")); }
+        @JavascriptInterface public void needs(String json) { PetService.prefs(PlayActivity.this).edit().putString("needs", json).apply(); }
         @JavascriptInterface public void emotes(String json) { PetService.prefs(PlayActivity.this).edit().putString("emotes", json).apply(); }
-        @JavascriptInterface public void message(final String text) { runOnUiThread(new Runnable() { @Override public void run() { note.setText(text); } }); }
+        @JavascriptInterface public void message(String text) { }
+        @JavascriptInterface public void back() { runOnUiThread(new Runnable() { @Override public void run() { finish(); } }); }
+        @JavascriptInterface public void openNotice() { PendingIntent p = message; try { if (p != null) p.send(); } catch (PendingIntent.CanceledException e) { /* a mensagem já foi embora */ } }
+        @JavascriptInterface public boolean floating() {
+            final boolean[] done = { false };
+            final CountDownLatch wait = new CountDownLatch(1);
+            runOnUiThread(new Runnable() { @Override public void run() { returnToScreen = false; done[0] = shrink(); wait.countDown(); } });
+            try { wait.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { return false; }
+            return done[0];
+        }
+        /** Guarda a foto na galeria do celular (pasta MiniBlox Pet). */
+        @JavascriptInterface public boolean savePhoto(String base64) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String name = "MiniBloxPet_" + System.currentTimeMillis() + ".jpg";
+                OutputStream out;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put("_display_name", name);
+                    v.put("mime_type", "image/jpeg");
+                    v.put("relative_path", "Pictures/MiniBlox Pet");
+                    Uri at = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    out = getContentResolver().openOutputStream(at);
+                } else out = new FileOutputStream(new File(getExternalFilesDir("Pictures"), name));
+                out.write(data);
+                out.close();
+                return true;
+            } catch (Exception e) { return false; }
+        }
     }
 }

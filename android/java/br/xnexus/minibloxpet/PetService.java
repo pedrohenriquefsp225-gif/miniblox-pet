@@ -40,6 +40,18 @@ public final class PetService extends Service {
     private float density = 1;
     private int shiftX, shiftY;
     private boolean measured;
+    private View probe;
+    private int keyboard;
+    private TextView bubble;
+
+    /** O que a página do boneco precisa saber ao abrir. */
+    static String begin(Context c, String area, String command) {
+        SharedPreferences p = prefs(c);
+        try {
+            return new JSONObject().put("config", new JSONObject(p.getString("config", "{}"))).put("area", new JSONObject(area)).put("needs", new JSONObject(p.getString("needs", "{}")))
+                .put("dances", p.getString("dances", "[]")).put("command", command).toString();
+        } catch (Exception e) { return "{\"config\":{},\"dances\":\"[]\",\"area\":" + area + "}"; }
+    }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("zanza", MODE_PRIVATE); }
 
@@ -112,6 +124,7 @@ public final class PetService extends Service {
         f.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(screen, f);
         current = this;
+        watchKeyboard();
         prefs(this).edit().putString("message", "").apply();
         web.loadUrl(Local.BASE + "app/pet.html");
     }
@@ -157,6 +170,102 @@ public final class PetService extends Service {
         windows.updateViewLayout(web, place);
     }
 
+    // ---- teclado: enquanto a pessoa digita ele sobe, fica meio transparente e os toques passam por ele ----
+    private void watchKeyboard() {
+        probe = new View(this) {
+            @Override public android.view.WindowInsets onApplyWindowInsets(android.view.WindowInsets in) { fromInsets(in); return super.onApplyWindowInsets(in); }
+        };
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, WindowManager.LayoutParams.MATCH_PARENT, 2038,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        probe.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            private int tallest;
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                tallest = Math.max(tallest, b - t);
+                byProbe = tallest - (b - t);
+                decide();
+            }
+        });
+        windows.addView(probe, p);
+        ui.postDelayed(askKeyboard, 800);
+    }
+    private int byProbe, byInsets, bySystem;
+    private void fromInsets(Object insets) { // Android 11 ou mais novo
+        try {
+            Object ime = insets.getClass().getMethod("getInsets", int.class).invoke(insets, 8 /* Type.ime() */);
+            byInsets = ime.getClass().getField("bottom").getInt(ime);
+            decide();
+        } catch (Exception e) { byInsets = 0; }
+    }
+    // Reserva: pergunta direto ao gerenciador do teclado, em aparelhos que não avisam a janela.
+    private final Runnable askKeyboard = new Runnable() { @Override public void run() {
+        if (web == null) return;
+        try {
+            Object m = getSystemService(INPUT_METHOD_SERVICE);
+            bySystem = (Integer) m.getClass().getMethod("getInputMethodWindowVisibleHeight").invoke(m);
+            decide();
+            ui.postDelayed(this, 500);
+        } catch (Throwable e) { bySystem = 0; }
+    } };
+    private void decide() {
+        int tall = Math.max(byProbe, Math.max(byInsets, bySystem));
+        if (tall < px(120)) tall = 0;
+        if (Math.abs(tall - keyboard) < px(8) || web == null) return;
+        keyboard = tall;
+        hideBar();
+        if (tall > 0) place.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else place.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        place.alpha = tall > 0 ? 0.6f : 1f; // abaixo de 0.8 o Android deixa o toque passar
+        windows.updateViewLayout(web, place);
+        js("zanza.keyboard(" + tall / density + ")");
+    }
+
+    // ---- balãozinho de mensagem ----
+    private final Runnable closeBubble = new Runnable() { @Override public void run() { hideBubble(); } };
+    private void hideBubble() {
+        ui.removeCallbacks(closeBubble);
+        if (bubble != null) windows.removeView(bubble);
+        bubble = null;
+    }
+    void notice(final String app, final String who, final String text, final PendingIntent open) {
+        ui.post(new Runnable() { @Override public void run() {
+            if (web == null) return;
+            hideBubble();
+            bubble = new TextView(PetService.this);
+            String head = who.isEmpty() ? app : who, line = text.isEmpty() ? "Mensagem no " + app : text;
+            android.text.SpannableString s = new android.text.SpannableString(head + "\n" + line);
+            s.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, head.length(), 0);
+            bubble.setText(s);
+            bubble.setTextSize(14.5f);
+            bubble.setTextColor(0xff17111a);
+            bubble.setMaxLines(3);
+            bubble.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            bubble.setPadding(px(14), px(9), px(14), px(10));
+            GradientDrawable back = new GradientDrawable();
+            back.setColor(Color.WHITE);
+            back.setCornerRadius(px(16));
+            back.setStroke(px(2.5f), 0xff17111a);
+            bubble.setBackground(back);
+            int w = px(230);
+            Point p = new Point();
+            windows.getDefaultDisplay().getRealSize(p);
+            WindowManager.LayoutParams at = layer(w, WindowManager.LayoutParams.WRAP_CONTENT, keyboard > 0 ? WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE : 0);
+            if (keyboard > 0) at.alpha = 0.75f;
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), 0);
+            int x = place.x + shiftX + place.width / 2 - w / 2, y = place.y + shiftY - bubble.getMeasuredHeight() + place.height / 6;
+            if (y < px(34)) y = place.y + shiftY + place.height * 5 / 6;
+            at.x = Math.max(px(6), Math.min(p.x - w - px(6), x)) - shiftX;
+            at.y = y - shiftY;
+            bubble.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                hideBubble();
+                try { if (open != null) open.send(); } catch (PendingIntent.CanceledException e) { /* a mensagem já foi embora */ }
+            } });
+            windows.addView(bubble, at);
+            js("zanza.notice()");
+            ui.postDelayed(closeBubble, 7000);
+        } });
+    }
+
     // ---- botões que abrem com um toque nele ----
     private final Runnable closeBar = new Runnable() { @Override public void run() { hideBar(); } };
     private void hideBar() {
@@ -173,7 +282,7 @@ public final class PetService extends Service {
         back.setColor(0xf217111a);
         back.setCornerRadius(px(16));
         bar.setBackground(back);
-        String[][] rows = { { "Dançar", "dance", "Sentar", "chair", "Dormir", "sleep" }, { "6º Andar", "map", "Painel", "panel", "Tirar", "stop" } };
+        String[][] rows = { { "Dançar", "dance", "Sentar", "chair", "Dormir", "sleep" }, { "Cuidar", "room", "6º Andar", "map", "Escalar", "climb" }, { "Painel", "panel", "Tirar da tela", "stop" } };
         for (String[] row : rows) {
             LinearLayout line = new LinearLayout(this);
             for (int i = 0; i < row.length; i += 2) {
@@ -184,14 +293,20 @@ public final class PetService extends Service {
                 t.setTextSize(15);
                 t.setGravity(Gravity.CENTER);
                 t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { hideBar(); act(action); } });
-                line.addView(t, new LinearLayout.LayoutParams(px(84), px(48)));
+                GradientDrawable cell = new GradientDrawable();
+                cell.setColor("room".equals(action) ? 0xffff3478 : 0xff33283a);
+                cell.setCornerRadius(px(11));
+                t.setBackground(cell);
+                LinearLayout.LayoutParams in = new LinearLayout.LayoutParams(0, px(46), 1);
+                in.setMargins(px(3), px(3), px(3), px(3));
+                line.addView(t, in);
             }
-            bar.addView(line);
+            bar.addView(line, new LinearLayout.LayoutParams(-1, -2));
         }
         bar.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) hideBar(); return false; }
         });
-        int w = px(264), h = px(108);
+        int w = px(288), h = px(168);
         Point p = new Point();
         windows.getDefaultDisplay().getRealSize(p);
         WindowManager.LayoutParams at = layer(w, h, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
@@ -204,6 +319,7 @@ public final class PetService extends Service {
         if ("map".equals(action)) Local.openMap(this, "sexto");
         else if ("panel".equals(action)) startActivity(new Intent(this, PanelActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         else if ("stop".equals(action)) stopSelf();
+        else if ("room".equals(action)) startActivity(new Intent(this, PlayActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         else command(action);
     }
 
@@ -211,6 +327,10 @@ public final class PetService extends Service {
         current = null;
         if (web != null) {
             hideBar();
+            hideBubble();
+            if (probe != null) windows.removeView(probe);
+            probe = null;
+            ui.removeCallbacks(askKeyboard);
             unregisterReceiver(screen);
             windows.removeView(web);
             web.destroy();
@@ -221,12 +341,12 @@ public final class PetService extends Service {
 
     private final class Bridge {
         @JavascriptInterface public String start() {
-            try { return new JSONObject().put("config", new JSONObject(prefs(PetService.this).getString("config", "{}"))).put("area", new JSONObject(area())).toString(); }
-            catch (Exception e) { return "{\"config\":{},\"area\":" + area() + "}"; }
+            return begin(PetService.this, area(), null);
         }
         @JavascriptInterface public void move(final int x, final int y, final int side) { ui.post(new Runnable() { @Override public void run() { PetService.this.move(x, y, side); } }); }
         @JavascriptInterface public void bar(final int x, final int y) { ui.post(new Runnable() { @Override public void run() { if (web != null) showBar(x, y); } }); }
         @JavascriptInterface public void emotes(String json) { prefs(PetService.this).edit().putString("emotes", json).apply(); }
+        @JavascriptInterface public void needs(String json) { prefs(PetService.this).edit().putString("needs", json).apply(); }
         @JavascriptInterface public void message(String text) { prefs(PetService.this).edit().putString("message", text).apply(); }
     }
 }

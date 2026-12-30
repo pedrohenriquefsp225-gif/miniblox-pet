@@ -2,118 +2,68 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MiniBlox Pet</title>
 <style>
-  :root { color-scheme: light; --pink: #ff3478; --ink: #17111a; --soft: #5f5665; --plane: #f5f1f6; --line: #e4dde7; --lime: #c6ff3d; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 Roboto, system-ui, sans-serif; padding-bottom: 40px; }
-  h1, h2, p { margin: 0; } h2 { font-size: 21px; line-height: 1.2; margin-bottom: 12px; } section { padding: 26px 18px 0; } [hidden] { display: none !important; }
-  button, input { font: inherit; color: inherit; } button { border: 0; border-radius: 12px; min-height: 48px; padding: 0 18px; font-weight: 600; background: var(--plane); } button:active { opacity: .7; } button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .dark { background: var(--ink); color: #fff; } .lime { background: var(--lime); }
-  header { background: var(--pink); padding: 22px 18px 0; display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: end; min-height: 232px; }
-  header > div { align-self: center; padding-bottom: 20px; } header h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.02em; } header p { margin: 8px 0 16px; } header img { width: 150px; height: 200px; object-fit: contain; object-position: 50% 100%; }
-  #msg { background: var(--ink); color: #fff; padding: 14px 18px; }
-  .line { display: flex; gap: 8px; } .line input { flex: 1; min-width: 0; border: 0; background: var(--plane); border-radius: 12px; padding: 0 14px; } .line + .line { margin-top: 8px; } .line > button { flex: 1; } .line input + button { flex: none; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .grid button { padding: 0 6px; font-weight: 500; }
-  label { display: block; padding: 12px 0; border-top: 1px solid var(--line); } label:first-of-type { border: 0; padding-top: 0; } label span { display: flex; justify-content: space-between; } input[type=range] { width: 100%; height: 32px; accent-color: var(--pink); margin: 4px 0 0; } input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--pink); } output, small { color: var(--soft); font-size: 14.5px; }
-  .map { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--ink); color: #fff; text-align: left; border-radius: 16px; } .map img { width: 100%; height: 200px; object-fit: cover; object-position: 50% 0; display: block; } .map > span { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 20px; } .map i { font: 700 14px Roboto, sans-serif; background: var(--lime); color: var(--ink); border-radius: 6px; padding: 2px 8px; }
-  .maps { display: grid; gap: 10px; } .maps .small { display: flex; align-items: center; } .maps .small img { width: 116px; height: 72px; flex: none; } .maps [data-m=onyx] img { object-fit: contain; background: #0a0810; object-position: 50% 50%; } .maps .small span { font-size: 16px; }
-  header button + button { margin-top: 8px; background: #0000001c; } #unlock { background: var(--plane); margin-top: 0; padding-bottom: 20px; } #unlock button { background: #fff; margin-top: 10px; } #unlock button.dark { background: var(--ink); } .why { color: var(--soft); }
-  ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: n; } ol li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 14px 0; border-top: 1px solid var(--line); } ol li::before { content: counter(n); font-size: 22px; font-weight: 700; line-height: 1.2; color: #d3134f; } ol b, ol span { display: block; } ol span { color: var(--soft); font-size: 15px; }
-  .help { color: var(--soft); font-size: 14.5px; margin-top: 10px; } .help button { min-height: 0; padding: 0; background: none; text-decoration: underline; color: var(--ink); }
+  :root { color-scheme: light dark; --pink: #ff3478; --ink: #17111a; --lime: #c6ff3d; --bg: light-dark(#f6f2f7, #151117); --card: light-dark(#fff, #231b28); --text: light-dark(#17111a, #f7f2f8); --soft: light-dark(#645a6a, #b9aebf); --line: light-dark(#ebe4ee, #372c3e); --press: light-dark(#efe8f1, #31263a); --red: light-dark(#d3134f, #ff6b98); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Roboto, system-ui, sans-serif; padding-bottom: 104px; } h1, h2, p { margin: 0; } h2 { font-size: 20px; line-height: 1.25; margin: 26px 0 10px; }
+  button, input { font: inherit; color: inherit; } button { border: 0; background: none; padding: 0; } button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; } svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  main { padding: 0 16px; } .card { background: var(--card); border-radius: 20px; padding: 16px; } .card + .card { margin-top: 12px; }
+  .btn { min-height: 50px; padding: 0 20px; border-radius: 14px; background: var(--press); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-align: center; } .btn:active { opacity: .75; } .btn.pink { background: var(--pink); color: var(--ink); } .btn.ink { background: var(--ink); color: #fff; } .btn.full { width: 100%; }
+  /* início */
+  #hero { position: relative; background: var(--pink); color: var(--ink); border-radius: 0 0 30px 30px; padding: 20px 18px 0; min-height: 316px; overflow: hidden; } #hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42px; background: var(--ink); } #hero h1 { font-size: 31px; line-height: 1.05; letter-spacing: -.02em; } #who { margin-top: 4px; font-weight: 500; }
+  #photo { position: absolute; right: 2px; bottom: 20px; height: 252px; width: 190px; object-fit: contain; object-position: 50% 100%; z-index: 1; } #empty { position: absolute; right: 26px; bottom: 34px; width: 150px; z-index: 1; stroke: none; height: auto; }
+  #hero .do { position: absolute; left: 18px; bottom: 60px; display: grid; gap: 10px; width: min(48%, 190px); } #hero .btn { padding: 0 12px; } #hero .btn.room { background: var(--lime); color: var(--ink); }
+  #msg { margin: 14px 16px 0; background: var(--ink); color: #fff; border-radius: 16px; padding: 13px 16px; }
+  .needs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .need { text-align: center; font-size: 13px; } .need .ring { width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 50%; background: conic-gradient(var(--c, #3fae5a) var(--v, 0%), var(--line) 0); display: grid; place-items: center; position: relative; } .ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: light-dark(#fff, #f3edf5); } .ring canvas { position: relative; width: 32px; height: 32px; } [data-level=mid] { --c: #f0a51f; } [data-level=bad] { --c: #e2382e; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .grid button { min-height: 74px; border-radius: 16px; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; } .grid button:active { background: var(--press); } .grid svg { color: var(--red); }
+  /* listas */
+  .search { width: 100%; height: 50px; border: 0; border-radius: 14px; background: var(--card); padding: 0 16px; } .list { margin-top: 12px; border-radius: 20px; overflow: hidden; background: var(--card); } .list button { width: 100%; min-height: 54px; padding: 0 16px; display: flex; align-items: center; gap: 12px; text-align: left; border-top: 1px solid var(--line); } .list button:first-child { border: 0; } .list button:active { background: var(--press); } .list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list small { color: var(--soft); } .list svg { color: var(--red); width: 20px; height: 20px; }
+  .map { display: block; width: 100%; border-radius: 22px; overflow: hidden; background: var(--ink); color: #fff; text-align: left; } .map img { display: block; width: 100%; height: 212px; object-fit: cover; object-position: 50% 0; } .map > span { display: flex; align-items: center; gap: 10px; padding: 15px 18px; font-size: 20px; font-weight: 700; } .map i { font: 700 14px Roboto, sans-serif; background: var(--lime); color: var(--ink); border-radius: 7px; padding: 2px 8px; } .map em { margin-left: auto; font: 600 15px Roboto, sans-serif; color: var(--lime); }
+  .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } .maps .map:last-child { grid-column: 1 / -1; } .maps .map img { height: 98px; } .maps .map:first-child img { object-position: 0 50%; } .maps .map:last-child img { height: 150px; object-position: 50% 12%; } .maps .map > span { font-size: 15.5px; padding: 11px 14px; line-height: 1.25; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  /* ajustes */
+  .row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); } .card > .row:first-child, .card > .first { border: 0; padding-top: 0; } .row:last-child { padding-bottom: 0; } .row > span { flex: 1; min-width: 0; } small, .help { color: var(--soft); font-size: 14px; } .row small { display: block; line-height: 1.4; } .help { margin-top: 10px; }
+  input[type=checkbox] { appearance: none; width: 52px; height: 32px; border-radius: 16px; background: light-dark(#cdc3d2, #55485e); position: relative; flex: none; transition: background .15s; margin: 0; } input[type=checkbox]::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; } input[type=checkbox]:checked { background: var(--pink); } input[type=checkbox]:checked::after { transform: translateX(20px); } input[type=range] { width: 100%; height: 34px; accent-color: var(--pink); margin: 0; }
+  .user { display: flex; gap: 8px; } .user input { flex: 1; min-width: 0; height: 50px; border: 0; border-radius: 14px; background: var(--press); padding: 0 15px; }
+  #unlock { margin: 14px 16px 0; } #unlock h2 { margin: 0 0 6px; } ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: n; } ol li { counter-increment: n; display: grid; grid-template-columns: 32px minmax(0, 1fr); padding: 13px 0; border-top: 1px solid var(--line); } ol li::before { content: counter(n); font-size: 21px; font-weight: 700; line-height: 1.2; color: var(--red); } ol b, ol span { display: block; } ol span { color: var(--soft); font-size: 15px; } ol .btn { margin-top: 10px; }
+  /* abas */
+  nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 8px 10px; } nav button { min-height: 58px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12.5px; color: var(--soft); } nav [aria-current=page] { color: var(--red); font-weight: 700; } nav .mid { position: relative; top: -20px; color: var(--ink); } nav .mid svg { background: var(--pink); width: 62px; height: 62px; padding: 17px; border-radius: 50%; box-shadow: 0 6px 16px #ff347866; } nav .mid span { color: var(--text); margin-top: -1px; }
 </style>
 </head>
 <body>
-<header><div><h1>MiniBlox Pet</h1><p id="who">Seu avatar solto na tela do celular</p><button class="dark" id="go">Soltar na tela</button><button id="play">Usar em janelinha</button></div><img id="photo" alt="" hidden></header>
-<p id="msg" role="status" hidden></p>
+<svg hidden aria-hidden="true"><defs>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.500H4z"/></symbol><symbol id="note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></symbol><symbol id="heart" viewBox="0 0 24 24"><path d="M12 20C4 14.500 3.500 9.500 5.500 7.200 7.700 4.800 10.800 5.800 12 8.300c1.200-2.500 4.300-3.500 6.500-1.100C20.500 9.500 20 14.500 12 20z"/></symbol><symbol id="pad" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.500v4M6 12.500h4M15.500 11.500v.01M17.500 13.500v.01"/></symbol><symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.500l10 6.500-10 6.500z"/></symbol><symbol id="chair" viewBox="0 0 24 24"><path d="M7 4v16M7 13h10v7"/></symbol><symbol id="moon" viewBox="0 0 24 24"><path d="M19 14.500A7.500 7.500 0 0 1 9.500 5 7.500 7.500 0 1 0 19 14.500z"/></symbol><symbol id="up" viewBox="0 0 24 24"><path d="M5 4v16M19 20l-7-14-3.500 7"/></symbol><symbol id="run" viewBox="0 0 24 24"><circle cx="14.500" cy="5" r="1.800"/><path d="M7 11l4-3 3.500 2L18 11M12 9.500L10.500 14l3.500 2.500L13 21M10 14.500L6 18"/></symbol><symbol id="hand" viewBox="0 0 24 24"><path d="M8 12V6.500a1.400 1.400 0 0 1 2.800 0V11 5a1.400 1.400 0 0 1 2.800 0v6-4.500a1.400 1.400 0 0 1 2.800 0V14c0 4-2.300 6.500-5.400 6.500-2.600 0-3.900-1.400-5.200-3.700L4.300 13.600A1.400 1.400 0 0 1 6.700 12L8 14"/></symbol>
+</defs></svg>
 
-<section id="unlock" hidden><h2>O Android bloqueou. Libere assim:</h2>
-  <p class="why">Ele trava essa permissão em apps que não vieram da Play Store. Se não quiser liberar, use a janelinha: ela não precisa de permissão.</p>
-  <ol>
-    <li><div><b>Tente ligar a permissão</b><span>Vai aparecer o aviso de bloqueio. Toque em OK. Este passo é preciso para o próximo aparecer.</span><button id="try">Abrir a permissão</button></div></li>
-    <li><div><b>Libere nas informações do app</b><span>Use este botão: os três pontos certos só existem nessa tela, não na lista de permissões. Toque neles e em "Permitir configurações restritas".</span><button id="info">Abrir informações do app</button></div></li>
-    <li><div><b>Ligue a permissão</b><span>Agora ela deixa. Ligue "Permitir sobreposição a outros apps" e volte para cá.</span><button id="again" class="dark">Abrir a permissão de novo</button></div></li>
-  </ol>
-</section>
+<div id="inicio" class="page">
+  <header id="hero"><h1>MiniBlox Pet</h1><p id="who"></p>
+    <svg id="empty" viewBox="0 0 150 190"><rect x="32" y="22" width="86" height="82" rx="20" fill="#fff"/><rect x="50" y="48" width="13" height="26" rx="6" fill="#17111a"/><rect x="87" y="48" width="13" height="26" rx="6" fill="#17111a"/><rect x="38" y="110" width="74" height="56" rx="12" fill="#c6ff3d"/><rect x="42" y="168" width="28" height="22" fill="#fff"/><rect x="80" y="168" width="28" height="22" fill="#fff"/></svg><img id="photo" alt="" hidden>
+    <div class="do"><button class="btn ink" id="go">Soltar na tela</button><button class="btn room" data-play="">Ir para o quarto</button></div></header>
+  <p id="msg" role="status" hidden></p>
+  <section class="card" id="unlock" hidden><h2>O Android bloqueou. Libere assim:</h2><p class="help" style="margin:0">Ele trava essa permissão em apps que não vieram da Play Store. No quarto você brinca sem precisar dela.</p>
+    <ol><li><div><b>Tente ligar a permissão</b><span>Vai aparecer o aviso de bloqueio. Toque em OK. Sem isso, o próximo passo não aparece.</span><button class="btn" id="try">Abrir a permissão</button></div></li>
+    <li><div><b>Libere nas informações do app</b><span>Toque nos três pontos, no canto de cima, e em "Permitir configurações restritas".</span><button class="btn" id="info">Abrir informações do app</button></div></li>
+    <li><div><b>Ligue a permissão</b><span>Agora ela deixa. Depois volte para cá.</span><button class="btn pink" id="again">Abrir a permissão de novo</button></div></li></ol></section>
+  <main><section id="care"><h2>Como ele está</h2><button class="card needs" data-play="" style="width:100%" id="needs"></button></section>
+    <section id="orders" hidden><h2>Mandar nele</h2><div class="grid"><button data-c="dance"><svg><use href="#note"/></svg>Dançar</button><button data-c="chair"><svg><use href="#chair"/></svg>Sentar</button><button data-c="sleep"><svg><use href="#moon"/></svg>Dormir</button><button data-c="climb"><svg><use href="#up"/></svg>Escalar</button><button data-c="run"><svg><use href="#run"/></svg>Correr</button><button data-c="wave"><svg><use href="#hand"/></svg>Acenar</button></div></section></main>
+</div>
 
-<section><h2>Sua skin</h2>
-  <form class="line" id="user"><input id="name" maxlength="20" placeholder="nome de usuário" aria-label="Nome de usuário do Roblox" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="dark">Usar</button></form>
-  <div class="line"><button id="login">Entrar no Roblox</button><button id="logout" hidden>Trocar de conta</button></div>
-  <p class="help" id="acc">O Roblox só libera o avatar com a conta aberta. Você entra na página deles, e o MiniBlox Pet não vê a sua senha.</p>
-</section>
+<div id="dancas" class="page" hidden><main><h2>Danças</h2><input class="search" id="find" type="search" placeholder="Procurar dança" aria-label="Procurar dança"><div class="list" id="dances"></div><p class="help" id="none"></p>
+  <button class="btn full" id="add" style="margin-top:14px">Adicionar lista de danças</button><input type="file" id="file" hidden><p class="help">Use o mesmo arquivo do PC, o minhas-dancas.json.</p></main></div>
 
-<section id="orders" hidden><h2>Mandar nele</h2><div class="grid"><button data-c="dance">Dançar</button><button data-c="chair">Sentar</button><button data-c="sleep">Dormir</button><button data-c="climb">Escalar</button><button data-c="run">Correr</button><button data-c="wave">Acenar</button><button data-c="cheer">Comemorar</button><button data-c="fall">Descer</button><button data-c="idle">Parar</button></div></section>
-<section id="emotes" hidden><h2>Seus emotes</h2><div class="grid"></div></section>
+<div id="mapas" class="page" hidden><main><h2>Mapas da X-NEXUS</h2><button class="map" data-m="sexto"><img src="img/sexto.jpg" alt=""><span>6º Andar <i>18+</i><em>Entrar</em></span></button>
+  <div class="maps"><button class="map" data-m="onyx"><img src="img/onyx.jpg" alt=""><span>Onyx City RP</span></button><button class="map" data-m="baile"><img src="img/baile.jpg" alt=""><span>Baile da França RP</span></button><button class="map" data-m="resgate"><img src="img/resgate.jpg" alt=""><span>Resgate nos Telhados <em>Entrar</em></span></button></div>
+  <div class="two"><button class="btn pink" id="discord">Discord</button><button class="btn" id="community">Comunidade</button></div></main></div>
 
-<section><h2>Jeito dele</h2>
-  <label><span>Tamanho <output id="sizeOut"></output></span><input type="range" id="scale" min="0.35" max="1.1" step="0.05"></label>
-  <label><span>Modo calmo <input type="checkbox" id="calm"></span><small>Fica embaixo, sem escalar</small></label>
-</section>
+<div id="ajustes" class="page" hidden><main><h2>Sua skin</h2><section class="card"><form class="user" id="user"><input id="name" maxlength="20" placeholder="nome de usuário" aria-label="Nome de usuário do Roblox" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn pink">Usar</button></form><p class="help" id="acc">O Roblox só libera o avatar com a conta aberta. Você entra na página deles, e o app não vê a sua senha.</p><button class="btn full" id="login" style="margin-top:12px">Entrar no Roblox</button><button class="btn full" id="logout" style="margin-top:12px" hidden>Trocar de conta</button></section>
+  <h2>Jeito dele</h2><section class="card"><label class="first" style="display:block"><span style="display:flex;justify-content:space-between">Tamanho <small id="sizeOut"></small></span><input type="range" id="scale" min="0.35" max="1.1" step="0.05"></label><label class="row"><span>Modo calmo<small>Fica embaixo, sem escalar</small></span><input type="checkbox" id="calm"></label><label class="row"><span>Precisa de cuidados<small>Fome, banho, diversão e energia</small></span><input type="checkbox" id="caring"></label></section>
+  <h2>Avisos</h2><section class="card"><label class="row"><span>Avisar quando chegar mensagem<small>Ele mostra um balão com o app e quem mandou. O Android vai pedir acesso às notificações</small></span><input type="checkbox" id="notices"></label><label class="row"><span>Mostrar o texto da mensagem<small>Quem estiver olhando a sua tela também vai ler</small></span><input type="checkbox" id="noticeText"></label><p class="help" id="noticeHelp" hidden></p></section>
+  <h2>App</h2><section class="card"><button class="btn full" id="update">Procurar atualização</button><p class="help" id="upText" hidden></p><button class="btn full" id="site" style="margin-top:10px">Abrir o site</button><button class="btn full" id="info2" style="margin-top:10px">Permissões do app</button><p class="help" id="about"></p></section></main></div>
 
-<section><h2>Mapas da X-NEXUS</h2><div class="maps">
-  <button class="map" data-m="sexto"><img src="img/sexto.jpg" alt=""><span>Entrar no 6º Andar <i>18+</i></span></button>
-  <button class="map small" data-m="onyx"><img src="img/onyx.jpg" alt=""><span>Onyx City RP</span></button>
-  <button class="map small" data-m="baile"><img src="img/baile.jpg" alt=""><span>Baile da França RP</span></button>
-  <button class="map small" data-m="resgate"><img src="img/resgate.jpg" alt=""><span>Resgate nos Telhados</span></button>
-  </div><div class="line" style="margin-top:10px"><button id="community">Comunidade</button><button id="site">Abrir o site</button></div><div class="line"><button class="dark" id="discord">Entrar no Discord</button></div></section>
-
-<section><h2>App</h2><div class="line"><button id="update">Procurar atualização</button></div><p class="help" id="upText"></p>
-  <p class="help" id="about"></p></section>
-
-<script>
-const $ = (id) => document.getElementById(id), A = window.Android;
-let s = {}, c = {}, emotesKey = '', face = '', next = null;
-const save = () => A.save(JSON.stringify(c));
-function draw() {
-  s = JSON.parse(A.state());
-  c = { username: '', scale: 0.55, calm: false, ...s.config };
-  $('go').textContent = s.running ? 'Tirar da tela' : 'Soltar na tela';
-  $('msg').hidden = !s.message; $('msg').textContent = s.message || '';
-  $('orders').hidden = !s.running; $('unlock').hidden = !s.blocked || s.overlay;
-  $('who').textContent = c.username ? '@' + c.username : 'Seu avatar solto na tela do celular';
-  if (document.activeElement !== $('name')) $('name').value = c.username;
-  $('scale').value = c.scale; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; $('calm').checked = c.calm;
-  $('about').textContent = `MiniBlox Pet ${s.version || ''}. Projeto de fã, sem ligação com a Roblox Corporation. Usa o RoAvatar-Renderer (GPLv3).`;
-  const list = JSON.parse(s.emotes || '[]'), key = s.running + JSON.stringify(list);
-  if (key !== emotesKey) {
-    emotesKey = key;
-    $('emotes').hidden = !s.running || !list.length;
-    $('emotes').lastElementChild.replaceChildren(...list.map((e, i) => { const b = document.createElement('button'); b.textContent = e.name; b.dataset.c = 'emote' + i; return b; }));
-  }
-}
-async function account() {
-  const r = await fetch('/me').catch(() => null), me = r && r.ok ? await r.json() : null;
-  $('login').hidden = !!me; $('logout').hidden = !me;
-  if (me) $('acc').textContent = me.name === c.username || !c.username ? `Conta aberta: @${me.name}.` : `Conta aberta: @${me.name}. Os emotes só aparecem quando a skin é da mesma conta.`;
-  if (me && !c.username) { c.username = me.name; save(); draw(); }
-  if (c.username && face !== c.username) {
-    const u = await (await fetch('/user?name=' + encodeURIComponent(c.username))).json().catch(() => ({}));
-    if (u.id) { face = c.username; $('photo').src = '/photo?id=' + u.id; $('photo').hidden = false; }
-  }
-}
-window.refresh = () => { draw(); account(); };
-document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.c) A.command(b.dataset.c); if (b && b.dataset.m) A.map(b.dataset.m); });
-function needName() {
-  if (c.username) return true;
-  $('name').focus(); $('msg').hidden = false; $('msg').textContent = 'Primeiro entre no Roblox ou escreva o seu nome de usuário.';
-  return false;
-}
-$('go').onclick = () => { if (s.running) A.stop(); else if (needName()) A.start(); setTimeout(draw, 500); };
-$('user').onsubmit = (e) => { e.preventDefault(); const v = $('name').value.trim().replace(/^@/, ''); if (!v) return; c.username = v; $('name').blur(); save(); draw(); account(); };
-$('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $('info').onclick = () => A.appInfo(); $('try').onclick = $('again').onclick = () => A.start(); $('play').onclick = () => { if (needName()) A.play(); }; $('community').onclick = () => A.community(); $('site').onclick = () => A.site(); $('discord').onclick = () => A.discord();
-$('scale').oninput = (e) => { c.scale = +e.target.value; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; }; $('scale').onchange = save;
-$('calm').onchange = (e) => { c.calm = e.target.checked; save(); };
-$('update').onclick = async () => {
-  if (next) return A.download(next.url);
-  $('upText').textContent = 'Procurando...';
-  const r = await fetch('/update').catch(() => null), i = r && r.ok ? (await r.json()).android : null;
-  if (!i) { $('upText').textContent = r && r.status === 404 ? 'A atualização pelo app ainda não foi ligada nesta versão.' : 'Não consegui procurar agora.'; return; }
-  const n = (v) => v.split('.').reduce((t, x) => t * 1000 + +x, 0);
-  if (n(i.version) <= n(s.version)) { $('upText').textContent = 'Você já está na versão mais nova.'; return; }
-  next = i; $('update').textContent = 'Baixar a versão ' + i.version; $('upText').textContent = 'Depois de baixar, abra o arquivo e toque em Atualizar.';
-};
-window.refresh();
-setInterval(() => { if (!document.hidden && document.activeElement !== $('scale')) draw(); }, 1200);
-</script>
+<nav aria-label="Abas"><button data-go="inicio"><svg><use href="#home"/></svg>Início</button><button data-go="dancas"><svg><use href="#note"/></svg>Danças</button><button class="mid" data-play=""><svg viewBox="0 0 24 24"><use href="#heart"/></svg><span>Quarto</span></button><button data-go="mapas"><svg><use href="#pad"/></svg>Mapas</button><button data-go="ajustes"><svg><use href="#gear"/></svg>Ajustes</button></nav>
+<script type="module" src="ui/panel.js"></script>
 </body>
 </html>
