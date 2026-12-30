@@ -19,7 +19,9 @@ public final class PlayActivity extends Activity {
     private WebView web;
     private FrameLayout room;
     private TextView note;
+    private LinearLayout keys;
     private float density = 1;
+    private boolean floating;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -37,7 +39,10 @@ public final class PlayActivity extends Activity {
         note.setPadding(px(24), px(28), px(24), 0);
         room.addView(note, new FrameLayout.LayoutParams(-1, -2));
         page.addView(room, new LinearLayout.LayoutParams(-1, 0, 1));
-        String[][] rows = { { "Dançar", "dance", "Sentar", "chair", "Dormir", "sleep" }, { "Escalar", "climb", "6º Andar", "map", "Voltar", "back" } };
+        keys = new LinearLayout(this);
+        keys.setOrientation(LinearLayout.VERTICAL);
+        page.addView(keys);
+        String[][] rows = { { "Janelinha por cima dos apps", "float" }, { "Dançar", "dance", "Sentar", "chair", "Dormir", "sleep" }, { "Escalar", "climb", "6º Andar", "map", "Voltar", "back" } };
         for (String[] row : rows) {
             LinearLayout line = new LinearLayout(this);
             for (int i = 0; i < row.length; i += 2) {
@@ -46,9 +51,9 @@ public final class PlayActivity extends Activity {
                 t.setText(row[i]);
                 t.setTextSize(16);
                 t.setGravity(Gravity.CENTER);
-                t.setTextColor("map".equals(action) ? 0xffc6ff3d : Color.WHITE);
+                t.setTextColor("float".equals(action) ? 0xff17111a : "map".equals(action) ? 0xffc6ff3d : Color.WHITE);
                 GradientDrawable back = new GradientDrawable();
-                back.setColor(0xff33283a);
+                back.setColor("float".equals(action) ? 0xffc6ff3d : 0xff33283a);
                 back.setCornerRadius(px(12));
                 t.setBackground(back);
                 t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { act(action); } });
@@ -56,7 +61,7 @@ public final class PlayActivity extends Activity {
                 at.setMargins(px(4), px(4), px(4), px(4));
                 line.addView(t, at);
             }
-            page.addView(line);
+            keys.addView(line);
         }
         setContentView(page);
         room.post(new Runnable() { @Override public void run() { open(); } }); // só depois de saber o tamanho do quarto
@@ -95,12 +100,34 @@ public final class PlayActivity extends Activity {
     private String area() { return "{\"x\":0,\"y\":0,\"width\":" + room.getWidth() / density + ",\"height\":" + room.getHeight() / density + "}"; }
     private void act(String action) {
         if ("back".equals(action)) finish();
+        else if ("float".equals(action)) shrink();
         else if ("map".equals(action)) Local.openMap(this, "sexto");
         else js("zanza.command('" + action + "')");
     }
 
+    /** Janela flutuante do próprio Android, a mesma dos vídeos. Não usa a permissão de sobrepor. */
+    private void shrink() {
+        if (floating || web == null) return;
+        try {
+            Class<?> type = Class.forName("android.app.PictureInPictureParams"), make = Class.forName("android.app.PictureInPictureParams$Builder");
+            Object builder = make.getConstructor().newInstance();
+            make.getMethod("setAspectRatio", android.util.Rational.class).invoke(builder, new android.util.Rational(3, 4));
+            floating = Boolean.TRUE.equals(Activity.class.getMethod("enterPictureInPictureMode", type).invoke(this, make.getMethod("build").invoke(builder)));
+        } catch (Exception e) { floating = false; }
+        if (!floating) note.setText("Este celular não deixou abrir a janelinha. Veja se \"Picture-in-picture\" está ligado nas informações do app.");
+        else dress(true);
+    }
+    private void dress(boolean small) {
+        keys.setVisibility(small ? View.GONE : View.VISIBLE);
+        note.setVisibility(small ? View.GONE : View.VISIBLE);
+    }
+    // Chamado pelo Android 7 ou mais novo quando a janelinha abre ou fecha.
+    public void onPictureInPictureModeChanged(boolean small) { floating = small; dress(small); }
+    @Override protected void onUserLeaveHint() { super.onUserLeaveHint(); if (!isFinishing()) shrink(); } // saiu do app: continua na janelinha
+    @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); floating = false; }
+
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onPause() { if (web != null && !floating) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { if (web != null) { room.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
 
     private final class Bridge {

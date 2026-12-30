@@ -4,7 +4,7 @@ import { Brain } from '../../pc/src/brain.js';
 const start = JSON.parse(window.Android.start());
 const on = {};
 const emit = (channel, data) => on[channel]?.(data);
-let config = {}, dpr = window.devicePixelRatio || 1, brain = null, side = 0, loaded = '', asked = 0;
+let room = start.area, config = {}, dpr = window.devicePixelRatio || 1, brain = null, side = 0, loaded = '', asked = 0;
 const queue = [];
 let active = 0;
 
@@ -33,9 +33,12 @@ async function loadAvatar(name) {
   } catch (err) { window.Android.message(err.message.includes('JSON') || err.message === 'Failed to fetch' ? 'Sem internet agora. Tente de novo.' : err.message); }
 }
 
+// Na janelinha flutuante ele encolhe para caber.
+function fit() { brain.scale = Math.min(Math.max(0.35, Math.min(1.1, +config.scale || 0.55)), Math.max(0.2, room.height * 0.5 / 230), Math.max(0.2, room.width * 0.62 / 230)); }
+
 function apply(data) {
   config = { username: '', scale: 0.55, calm: false, weapon: 'brinquedo', chair: 'madeira', volume: 0, ...data };
-  brain.scale = Math.max(0.35, Math.min(1.1, +config.scale || 0.55));
+  fit();
   brain.calm = !!config.calm;
   Object.assign(brain.freq, { walk: 6, run: 2, climb: 4, dance: 6, sit: 4, sleep: 2, react: 4 }, config.freq, { shoot: 0 }); // os tiros não cabem na janelinha
   emit('settings', { weapon: 'brinquedo', chair: 'madeira', volume: 0 });
@@ -68,7 +71,7 @@ window.pet = {
 
 window.zanza = {
   config: (data) => { const before = loaded; apply(data); if (config.username !== before) loadAvatar(config.username); },
-  area: (a) => { brain.setAreas([a]); },
+  area: (a) => { room = a; fit(); brain.setAreas([a]); },
   command: (name) => brain.command(name),
   touch: (kind, x, y) => {
     brain.cursor = { x, y };

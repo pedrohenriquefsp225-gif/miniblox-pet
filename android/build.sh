@@ -9,7 +9,11 @@ mkdir -p out/assets/fonte && cp -r src java AndroidManifest.xml build.sh res out
 javac -nowarn -source 8 -target 8 -bootclasspath $J -d out/classes $(mkdir -p out/gen && aapt package -f -m -J out/gen -M AndroidManifest.xml -S res -I $J >/dev/null; find java out/gen -name '*.java') 2>&1 | grep -v "^warning\|^Note\|warnings$" || true
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/classes
 aapt package -f -M AndroidManifest.xml -S res -A out/assets -I $J -F out/a.apk >/dev/null
-(cd out && aapt add a.apk classes.dex >/dev/null)
+(cd out && unzip -qo a.apk AndroidManifest.xml && python3 - <<'P'
+b=open('AndroidManifest.xml','rb').read();a,n=bytes.fromhex('ea040101'),bytes.fromhex('f7040101')
+assert b.count(a)==1 and b.count(n)==0; open('AndroidManifest.xml','wb').write(b.replace(a,n))
+P
+aapt remove a.apk AndroidManifest.xml >/dev/null; aapt add a.apk AndroidManifest.xml classes.dex >/dev/null)
 zipalign -f -p 4 out/a.apk out/b.apk
 K=chave/zanza.jks; if [ ! -f $K ]; then mkdir -p chave; head -c 18 /dev/urandom | base64 | tr -d '/+=' > chave/senha.txt; keytool -genkeypair -keystore $K -alias zanza -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Zanza" -storepass "$(cat chave/senha.txt)" -keypass "$(cat chave/senha.txt)" 2>/dev/null; fi
 apksigner sign --ks $K --ks-key-alias zanza --ks-pass file:chave/senha.txt --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out out/MiniBloxPet.apk out/b.apk
