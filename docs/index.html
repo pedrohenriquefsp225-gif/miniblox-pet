@@ -125,6 +125,7 @@ figure { margin: 0 } figure img { border-radius: 14px; width: 100%; box-shadow: 
 <style>
 #baixar { padding-block: clamp(56px, 8vw, 104px) } #baixar h2 { margin-bottom: 30px }
 .onde { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px } .onde > div { background: var(--plane); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: flex-start } .onde > .win { background: var(--pink); color: var(--night) } .onde h3 { font-size: 23px; line-height: 1.2 } .onde p { margin: 8px 0 20px; font-size: 16px } .onde .b { margin-top: auto } .onde .nada { margin-top: auto; font-weight: 600; padding: 12px 0 }
+.dois { margin-top: 18px; background: #c6ff3d; color: #17111a; border-radius: 16px; padding: 24px } .dois h3 { font-size: 23px; line-height: 1.2 } .dois p { margin: 8px 0 0; font-size: 16px; max-width: 68ch }
 .b[aria-disabled] { background: #0000001f; color: inherit; cursor: default; transform: none } :root[data-theme=dark] .onde > div:not(.win) .b[aria-disabled] { background: #ffffff1f }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .onde > div:not(.win) .b[aria-disabled] { background: #ffffff1f } }
 .passos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 80px); margin-top: 48px } .passos h3 { font-size: 21px; margin-bottom: 14px }
@@ -135,10 +136,11 @@ footer { background: var(--plane); padding-block: 34px; color: var(--soft); font
 <section id="baixar"><div class="w">
   <h2>Baixe o MiniBlox Pet</h2>
   <div class="onde">
-    <div class="win"><h3>Windows</h3><p>Versão completa, para Windows 10 e 11. Baixe uma vez: depois é só apertar Atualizar no programa.</p><a class="b" data-link="windows">Baixar para Windows</a></div>
+    <div class="win"><h3>Windows</h3><p>Versão completa, para Windows 10 e 11, agora com o quarto dele. Baixe uma vez: depois é só apertar Atualizar no programa.</p><a class="b" data-link="windows">Baixar para Windows</a></div>
     <div><h3>Android</h3><p>Versão de teste, para Android 8 ou mais novo. Ele anda por cima dos outros apps.</p><a class="b" data-link="android">Baixar para Android</a></div>
     <div><h3>iPhone</h3><p>O iOS não deixa um app andar por cima dos outros. Aqui no site você já pode brincar com o boneco.</p><span class="nada">Sem versão para iPhone</span></div>
   </div>
+  <div class="dois"><h3>Tem no PC e no celular? É um boneco só</h3><p>No PC, abra Cuidar e toque em Criar código. No celular, coloque o mesmo código em Ajustes. A partir daí, a comida, o banho e a brincadeira que você der em um valem no outro.</p></div>
   <div class="passos">
     <div><h3>No Windows</h3><ol><li>Abra o MiniBloxPet-Instalar. Ele instala sozinho e cria o ícone na Área de Trabalho.</li><li>O programa ainda não tem assinatura digital, então o Windows pode avisar. Para seguir, clique em Mais informações e em Executar assim mesmo.</li><li>Digite o seu nome de usuário e entre na sua conta pela página do Roblox. O programa não vê a sua senha.</li></ol></div>
     <div><h3>No Android</h3><ol><li>Abra o arquivo baixado e permita a instalação quando o celular perguntar.</li><li>Entre na sua conta pela página do Roblox, dentro do app.</li><li>Toque em Ir para o quarto para dar comida, dar banho, brincar e tirar foto com ele. Não precisa de permissão para ele andar ali.</li><li>Para ele andar solto na tela inteira, toque em Soltar na tela. Como o app não veio da Play Store, o Android pode bloquear, e o próprio app mostra como liberar.</li></ol></div>

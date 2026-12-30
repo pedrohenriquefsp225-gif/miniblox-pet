@@ -347,6 +347,8 @@ public final class PetService extends Service {
         @JavascriptInterface public void bar(final int x, final int y) { ui.post(new Runnable() { @Override public void run() { if (web != null) showBar(x, y); } }); }
         @JavascriptInterface public void emotes(String json) { prefs(PetService.this).edit().putString("emotes", json).apply(); }
         @JavascriptInterface public void needs(String json) { prefs(PetService.this).edit().putString("needs", json).apply(); }
+        /** O que fizeram com ele no PC. */
+        @JavascriptInterface public void say(String text) { PetService.this.notice("MiniBlox Pet", text, "O cuidado já vale aqui também", null); }
         @JavascriptInterface public void message(String text) { prefs(PetService.this).edit().putString("message", text).apply(); }
     }
 }

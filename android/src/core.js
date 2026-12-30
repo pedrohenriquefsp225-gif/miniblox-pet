@@ -1,6 +1,8 @@
-// O que o boneco do celular tem em comum, solto na tela ou no quarto: rede, conta, ajustes e cuidados.
+// O que o boneco tem em comum, solto na tela do celular ou no quarto (celular e PC): rede, conta, ajustes, cuidados e a ligação entre os dois.
 import { Brain } from '../../pc/src/brain.js';
 import { Care } from '../../pc/src/care.js';
+import { Sync, phrase } from '../../pc/src/sync.js';
+import { relay } from './relay.js';
 
 const A = window.Android;
 export const start = JSON.parse(A.start());
@@ -9,12 +11,14 @@ export const emit = (channel, data) => on[channel]?.(data);
 export const dpr = window.devicePixelRatio || 1;
 export const far = { x: -1e6, y: -1e6 };
 export let config = {}, care = null;
-let loaded = '', asked = 0, active = 0, hooks = {};
+export const pc = !!A.pc; // no PC, a rede e a ligação ficam com o programa principal
+let sync = null, loaded = '', asked = 0, active = 0, hooks = {};
 const queue = [];
 
 const tell = (text) => { A.message(text); hooks.say?.(text); };
 async function request(url, { method = 'GET', format } = {}) {
   if (method !== 'GET') return { status: 403, type: 'text/plain', body: '' };
+  if (pc) return A.request(url, { method, format });
   if (active >= 10) await new Promise((r) => queue.push(r));
   active++;
   try {
@@ -24,6 +28,7 @@ async function request(url, { method = 'GET', format } = {}) {
 }
 
 async function loadAvatar(name) {
+  if (pc) { const who = A.who(); return who ? emit('avatar', who) : tell('Entre no Roblox pela parte Ajustes do painel.'); }
   if (!name) return tell('Escreva o seu nome de usuário do Roblox no painel.');
   const turn = ++asked;
   try {
@@ -45,10 +50,11 @@ const read = (text) => { try { return JSON.parse(text) || []; } catch { return [
 brain.dances = read(start.dances).filter((d) => d.kind !== 'pose').map((d) => String(d.id));
 
 export function apply(data) {
-  config = { username: '', scale: 0.55, calm: false, care: true, ...data };
+  config = { username: '', scale: 0.55, calm: false, care: true, link: '', ...data };
   brain.calm = !!config.calm;
   Object.assign(brain.freq, { walk: 6, run: 2, climb: 4, dance: 6, sit: 4, sleep: 2, react: 4 }, config.freq, { shoot: 0 }); // tiro só no PC
   brain.needs = config.care ? care.v : null;
+  sync?.start(config.care ? config.link : '');
   hooks.fit?.();
   emit('settings', { weapon: 'brinquedo', chair: 'madeira', volume: 0 });
 }
@@ -56,6 +62,7 @@ export function apply(data) {
 export function begin(more) {
   hooks = more;
   care = new Care(start.needs || null);
+  if (!pc) sync = new Sync({ ...relay, device: 'celular', state: () => care.save(), merge: (d) => care.merge(d), did: remote, status: saveNeeds });
   apply(start.config);
   brain.surface = 'floor';
   brain.y = brain.A.y + brain.A.height;
@@ -63,7 +70,24 @@ export function begin(more) {
   setInterval(saveNeeds, 20000);
   document.addEventListener('visibilitychange', saveNeeds);
 }
-export function saveNeeds() { if (config.care) A.needs(JSON.stringify(care.save())); }
+export function saveNeeds() {
+  if (!config.care) return;
+  A.needs(JSON.stringify({ ...care.save(), link: sync && { status: sync.text, other: sync.other } }));
+  sync?.drift();
+  if (document.hidden) sync?.leave();
+}
+// Um cuidado feito aqui: guarda e avisa o outro aparelho. Sem nome, é o que muda aos poucos.
+export function cared(what) { saveNeeds(); if (pc) A.did(what || ''); else sync.push(what || null); }
+// Um cuidado feito no outro aparelho.
+export function remote(what, device) {
+  const text = phrase(what, device);
+  if (!text) return;
+  hooks.remote?.(text);
+  emit('care', what === 'banho' ? 'washed' : 'fed');
+  if (brain.surface === 'floor' && !brain.holding && !brain.tool && brain.state !== 'sleep') brain.set('cheer', 2.5);
+  saveNeeds();
+}
+
 export function configure(data) { const before = loaded; apply(data); if (config.username !== before) loadAvatar(config.username); }
 
 // Passa o tempo das necessidades e diz o que o desenho precisa saber delas.

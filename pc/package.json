@@ -1,11 +1,11 @@
 {
   "name": "app",
-  "version": "7.3.1",
+  "version": "7.4.0",
   "description": "",
   "main": "src/boot.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "esbuild ui/pet.js ui/preview.js --bundle --splitting --format=esm --minify --outdir=src/ui && cp node_modules/roavatar-renderer/dist/thirdparty/draco/javascript/draco_decoder.js src/"
+    "build": "rm -rf src/ui && esbuild ui/pet.js ui/preview.js --bundle --splitting --format=esm --minify --outdir=src/ui && NODE_PATH=node_modules esbuild ui/room.js --bundle --format=esm --minify --outdir=src/ui && cp ../android/web/room.html src/ && cp node_modules/roavatar-renderer/dist/thirdparty/draco/javascript/draco_decoder.js src/"
   },
   "keywords": [],
   "author": "",

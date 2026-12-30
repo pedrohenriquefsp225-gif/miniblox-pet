@@ -1,5 +1,8 @@
 // Painel do celular.
 import { draw } from '../../pc/ui/things.js';
+import { Care } from '../../pc/src/care.js';
+import { Sync, newCode, valid, pretty, phrase, note } from '../../pc/src/sync.js';
+import { relay } from './relay.js';
 const $ = (id) => document.getElementById(id), A = window.Android;
 const NEEDS = [['food', 'Comida', 'hamburguer'], ['clean', 'Limpeza', 'esponja'], ['fun', 'Diversão', 'bola'], ['rest', 'Energia', 'sono']];
 let s = {}, c = {}, key = '', face = '', next = null, dances = [];
@@ -13,9 +16,9 @@ for (const [k, name, pic] of NEEDS) {
 function go(name) { for (const p of document.querySelectorAll('.page')) p.hidden = p.id !== name; for (const b of document.querySelectorAll('nav [data-go]')) b.toggleAttribute('aria-current', false), b.dataset.go === name && b.setAttribute('aria-current', 'page'); scrollTo(0, 0); }
 function show() {
   s = JSON.parse(A.state());
-  c = { username: '', scale: 0.55, calm: false, care: true, ...s.config };
+  c = { username: '', scale: 0.55, calm: false, care: true, link: '', ...s.config };
   $('go').textContent = s.running ? 'Tirar da tela' : 'Soltar na tela';
-  $('msg').hidden = !s.message; $('msg').textContent = s.message || '';
+  if (Date.now() - said > 6000) { $('msg').hidden = !s.message; $('msg').textContent = s.message || ''; }
   $('orders').hidden = !s.running; $('unlock').hidden = !s.blocked || s.overlay; $('care').hidden = !c.care;
   $('who').textContent = c.username ? '@' + c.username : 'Entre com a sua skin em Ajustes';
   if (document.activeElement !== $('name')) $('name').value = c.username;
@@ -23,8 +26,38 @@ function show() {
   $('about').textContent = `MiniBlox Pet ${s.version || ''}. Projeto de fã, sem ligação com a Roblox Corporation. Usa o RoAvatar-Renderer (GPLv3).`;
   const n = { food: 80, clean: 85, fun: 70, rest: 85, ...s.needs };
   for (const b of document.querySelectorAll('.need')) { const v = Math.round(n[b.dataset.need]); b.style.setProperty('--v', v + '%'); b.dataset.level = v < 20 ? 'bad' : v < 45 ? 'mid' : 'ok'; }
+  linked();
   if (s.emotes !== key) { key = s.emotes; list(); }
 }
+// ---- o mesmo boneco no PC ----
+// Com ele na tela ou no quarto, quem conversa com o PC é ele. Aqui, só quando os dois estão fechados.
+let care = null;
+const sync = new Sync({ ...relay, device: 'celular', state: () => care.save(), status: () => {},
+  merge: (d) => { const better = care.merge(d); A.needs(JSON.stringify(care.save())); return better; },
+  did: (what, device) => { const text = phrase(what, device); if (text) { $('msg').hidden = false; $('msg').textContent = text + '.'; said = Date.now(); } show(); } });
+let said = 0;
+function linked() {
+  const busy = s.running || s.room, on = !!c.link && c.care;
+  if (on && !busy && !document.hidden) { if (!sync.code) { care = new Care(s.needs); sync.start(c.link); } } else if (sync.code) sync.stop();
+  if (sync.code && sync.code !== c.link.replace(/-/g, '')) sync.start(c.link);
+  const l = busy ? s.needs?.link || {} : { status: sync.text, other: sync.other };
+  $('linkNone').hidden = !!c.link || !$('linkForm').hidden; $('linkOff').hidden = $('code').hidden = !c.link; if (c.link) $('linkForm').hidden = true;
+  $('code').textContent = c.link;
+  const text = c.link ? (c.care ? note(l.status, l.other, 'celular') || 'Ligando...' : 'Ligue "Precisa de cuidados" para usar.') : 'Cuidou em um, vale no outro. Crie um código aqui e coloque o mesmo no programa do PC, em Cuidar.';
+  if ($('linkNote').textContent !== text) $('linkNote').textContent = text;
+  const hint = c.link ? ['Ligado com o PC', text] : ['Também tem no PC?', 'Ligue os dois e cuide de um boneco só.'];
+  if ($('linkHint').textContent !== hint.join('')) $('linkHint').replaceChildren(...hint.map((t, i) => { const n = document.createElement(i ? 'small' : 'b'); n.textContent = t; return n; }));
+}
+function link(code) {
+  if (code && !valid(code)) { $('linkNote').textContent = 'Este código não está certo. São 12 letras e números.'; return; }
+  c.link = code ? pretty(code) : ''; if (code) c.care = true;
+  $('linkForm').hidden = true; $('linkCode').value = ''; save(); show();
+}
+$('linkNew').onclick = () => link(newCode()); $('linkOff').onclick = () => link('');
+$('haveCode').onclick = () => { $('linkForm').hidden = false; $('linkNone').hidden = true; $('linkCode').focus(); };
+$('linkForm').onsubmit = (e) => { e.preventDefault(); $('linkCode').blur(); link($('linkCode').value.trim()); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) sync.stop(); else show(); });
+
 function list() {
   const mine = parse(s.emotes).map((e, i) => ({ name: e.name, c: 'emote' + i, tag: 'Sua conta' })), all = [...mine, ...dances.map((d) => ({ name: d.name, c: 'anim:' + d.id, tag: d.kind === 'pose' ? 'Pose' : '' }))];
   const q = $('find').value.trim().toLowerCase(), found = all.filter((d) => d.name.toLowerCase().includes(q));
@@ -47,6 +80,7 @@ function named() { if (c.username) return true; go('ajustes'); $('name').focus()
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.go) go(b.dataset.go);
+  if (b.dataset.to) $(b.dataset.to).scrollIntoView({ block: 'center' });
   if (b.dataset.play !== undefined && named()) A.play('');
   if (b.dataset.c) A.command(b.dataset.c);
   if (b.dataset.dance && named()) { if (s.running) A.command(b.dataset.dance); else A.play(b.dataset.dance); }

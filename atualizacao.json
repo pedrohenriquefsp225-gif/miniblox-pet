@@ -1,12 +1,12 @@
 {
   "windows": {
-    "version": "7.3.1",
-    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.3.1.asar",
-    "sha256": "29193beff54101528fda62b76c16f70c9f78f5e61d2d5c5ea2474dc2736d42a7",
-    "notes": "Danças da X-NEXUS já vêm no programa."
+    "version": "7.4.0",
+    "url": "https://raw.githubusercontent.com/pedrohenriquefsp225-gif/miniblox-pet/main/atualizacoes/miniblox-7.4.0.asar",
+    "sha256": "ab467040f628ccea6c3c0550ca48611f8cb07f7301d54ce6eb422daf9db405bd",
+    "notes": "Quarto no PC, painel novo e o mesmo boneco no PC e no celular."
   },
   "android": {
-    "version": "1.5.1",
+    "version": "1.6.0",
     "url": "https://github.com/pedrohenriquefsp225-gif/miniblox-pet/raw/main/downloads/MiniBloxPet.apk"
   }
 }

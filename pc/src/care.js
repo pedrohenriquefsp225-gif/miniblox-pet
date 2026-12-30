@@ -6,13 +6,26 @@ const clamp = (v) => Math.max(0, Math.min(100, v));
 class Care {
   constructor(saved, now = Date.now()) {
     this.v = { food: 80, clean: 85, fun: 70, rest: 85 };
+    this.s = { food: 0, clean: 0, fun: 0, rest: 0 }; // hora do último cuidado de cada tipo, para juntar PC e celular
+    for (const k in this.s) if (Number.isFinite(saved?.s?.[k])) this.s[k] = saved.s[k];
     for (const k in this.v) if (Number.isFinite(saved?.[k])) this.v[k] = clamp(saved[k]);
     // Com o programa fechado cai bem devagar, e nunca abaixo de 20 por isso.
     const hours = saved?.at ? Math.max(0, Math.min(72, (now - saved.at) / 3600e3)) : 0;
     for (const k in this.v) { const low = Math.min(this.v[k], 20); this.v[k] = Math.max(low, k === 'rest' ? this.v[k] + hours * 20 : this.v[k] - LOSS[k] * hours * 0.2); this.v[k] = clamp(this.v[k]); }
   }
-  save(now = Date.now()) { return { ...Object.fromEntries(Object.entries(this.v).map(([k, v]) => [k, Math.round(v * 10) / 10])), at: now }; }
-  add(changes) { for (const k in changes) if (k in this.v) this.v[k] = clamp(this.v[k] + changes[k]); }
+  save(now = Date.now()) { return { ...Object.fromEntries(Object.entries(this.v).map(([k, v]) => [k, Math.round(v * 10) / 10])), s: { ...this.s }, at: now }; }
+  add(changes) { for (const k in changes) if (k in this.v) { if (changes[k] > 0 && this.v[k] < 100) this.s[k] = Date.now(); this.v[k] = clamp(this.v[k] + changes[k]); } }
+  // Junta com o que veio do outro aparelho: em cada barra vale o cuidado mais recente. Devolve o que melhorou.
+  merge(other, now = Date.now()) {
+    const changed = [], hours = Math.max(0, Math.min(72, (now - other.at) / 3600e3));
+    for (const k in this.v) {
+      const at = Math.min(+other.s?.[k] || 0, now), v = Number(other[k]);
+      if (other[k] === null || !Number.isFinite(v)) continue;
+      const then = clamp(v), aged = Math.max(Math.min(then, 20), then - LOSS[k] * hours * 0.2);
+      if (at > this.s[k]) { if (aged > this.v[k] + 1) changed.push(k); this.v[k] = aged; this.s[k] = at; } else if (at === this.s[k]) this.v[k] = Math.min(this.v[k], aged);
+    }
+    return changed;
+  }
   tick(dt, state) {
     const h = dt / 3600;
     for (const k in LOSS) this.v[k] = clamp(this.v[k] - LOSS[k] * h * (k === 'clean' && /^(run|chase|climb)/.test(state) ? 2 : 1));

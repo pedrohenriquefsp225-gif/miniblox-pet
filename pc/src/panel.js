@@ -21,7 +21,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.page) { go(b.dataset.page); if (b.dataset.page === 'mind') send('apps'); }
   if (b.dataset.cmd) send('command', b.dataset.cmd);
-  if (b.dataset.do) send(b.dataset.do);
+  if (b.dataset.do) { send(b.dataset.do); if (b.dataset.do === 'linkCopy') toast('Código copiado'); }
   if (b.dataset.care) send('care', b.dataset.care);
   if (b.dataset.map) { send('map', b.dataset.map); toast('Abrindo o Roblox'); }
   if (b.dataset.filter) { filter = b.dataset.filter; $$('#filters button').forEach((f) => f.setAttribute('aria-pressed', f === b)); drawList(); }
@@ -45,6 +45,16 @@ $('#user').addEventListener('submit', (e) => { e.preventDefault(); const v = $('
 $('#startup').addEventListener('change', (e) => send('startup', e.target.checked));
 $('#secs').addEventListener('change', (e) => option('danceSeconds', +e.target.value));
 $('#playAll').addEventListener('click', () => { if (shownList.length) send('playList', shownList.map((t) => t.cmd)); });
+
+$('#haveCode').addEventListener('click', () => { $('#linkForm').hidden = false; $('#linkCode').focus(); });
+$('#linkForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#linkCode').value.trim(); if (v) send('linkUse', v); });
+function drawLink(l) {
+  const on = !!l.code;
+  $('#linkCard .none').hidden = on || !$('#linkForm').hidden; $('#linkCard .have').hidden = !on;
+  if (on) { $('#linkForm').hidden = true; $('#linkCode').value = ''; }
+  $('#code').textContent = l.code;
+  $('#linkNote').textContent = on ? l.note : 'Cuidou em um, vale no outro. Crie um código aqui e coloque o mesmo no app do celular.';
+}
 
 function toast(text) { const t = $('#toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 4500); }
 
@@ -89,9 +99,12 @@ const FOODS = [['hamburguer', 'Hambúrguer'], ['pizza', 'Pizza'], ['maca', 'Maç
 const thing = (name) => { const c = el('canvas', { width: 112, height: 112 }); c.dataset.thing = name; return c; };
 $('#needs').append(...NEEDS.map(([k, name, pic]) => { const bar = el('i'), row = el('div', { className: 'need' }, thing(pic), el('span', { textContent: name }), el('div', { className: 'gauge' }, bar), el('output')); row.dataset.need = k; return row; }));
 $('#foods').append(...FOODS.map(([k, name]) => { const b = el('button', {}, thing(k), el('b', { textContent: name })); b.dataset.care = k; return b; }));
+$('#rings').append(...NEEDS.map(([k, name, pic]) => { const n = el('span', {}, el('i', {}, thing(pic)), name); n.dataset.need = k; return n; }));
 function drawThings() { if (window.drawThing) for (const c of $$('[data-thing]')) { const g = c.getContext('2d'); g.clearRect(0, 0, 112, 112); window.drawThing(g, c.dataset.thing, 56, 56, 100); } }
 addEventListener('things-ready', drawThings); drawThings();
 function drawNeeds(l) {
+  $('#rings').hidden = !l.needs;
+  if (l.needs) for (const r of $$('#rings [data-need]')) { const v = Math.round(l.needs[r.dataset.need]); r.style.setProperty('--v', v + '%'); r.dataset.level = v < 20 ? 'bad' : v < 45 ? 'mid' : 'ok'; r.title = v + '%'; }
   $('#needs').hidden = !l.needs; $('#holding').hidden = !l.tool;
   if (l.tool) $('#holding span').textContent = l.tool === 'esponja' ? 'Esfregue ele com o mouse até ficar limpo.' : 'Leve a comida até a boca dele com o mouse.';
   if (l.needs) for (const r of $$('.need')) { const v = Math.round(l.needs[r.dataset.need]); r.querySelector('i').style.width = v + '%'; r.dataset.level = v < 20 ? 'bad' : v < 45 ? 'mid' : 'ok'; r.querySelector('output').textContent = v + '%'; }
@@ -184,6 +197,7 @@ window.panel.on('state', (s) => {
   $('#upNav').hidden = !u.next; $('#upNav').disabled = u.busy; $('#upNav').textContent = u.busy ? 'Atualizando' : 'Atualizar';
   const key = JSON.stringify([s.emotes, c.favorites, c.recent, s.playing, s.dances.length]);
   if (key !== listKey) { listKey = key; drawList(); }
+  drawLink(s.link); $('#toRoom span').textContent = s.inRoom ? 'Voltar para o quarto' : 'Ir para o quarto';
   drawKeys(); drawMap(); drawSkins(); drawApps();
 });
 window.panel.on('live', (l) => {

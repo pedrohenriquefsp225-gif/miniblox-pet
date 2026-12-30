@@ -69,7 +69,7 @@ public final class PanelActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public String state() {
             try {
-                return new JSONObject().put("config", new JSONObject(prefs().getString("config", "{}"))).put("running", PetService.current != null)
+                return new JSONObject().put("config", new JSONObject(prefs().getString("config", "{}"))).put("running", PetService.current != null).put("room", PlayActivity.current != null)
                     .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("needs", new JSONObject(prefs().getString("needs", "{}"))).put("blocked", prefs().getBoolean("blocked", false)).put("android", Build.VERSION.SDK_INT).put("emotes", prefs().getString("emotes", "[]"))
                     .put("message", prefs().getString("message", "")).put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).toString();
             } catch (Exception e) { return "{\"config\":{}}"; }
@@ -96,6 +96,7 @@ public final class PanelActivity extends Activity {
             if (name.matches("anim:[0-9]+|[a-z]+[0-9]*")) i.putExtra("command", name);
             startActivity(i);
         }
+        @JavascriptInterface public void needs(String json) { if (PetService.current == null && PlayActivity.current == null) prefs().edit().putString("needs", json).apply(); }
         @JavascriptInterface public String dances() { return prefs().getString("dances", "[]"); }
         @JavascriptInterface public void saveDances(String json) {
             try { new org.json.JSONArray(json); } catch (JSONException e) { return; }

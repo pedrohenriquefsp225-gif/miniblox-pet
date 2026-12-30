@@ -3,9 +3,9 @@
 set -e
 cd "$(dirname "$0")"; J=/usr/lib/android-sdk/platforms/android-23/android.jar; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 rm -rf out web/ui && mkdir -p out/classes out/assets
-NODE_PATH=../pc/node_modules ../pc/node_modules/.bin/esbuild pet=src/main.js room=src/room-main.js panel=src/panel.js --bundle --format=esm --minify --outdir=web/ui --log-level=warning
-cp -r web out/assets/web && cp ../pc/LICENSE out/assets/web/LICENCA-GPLv3.txt
-mkdir -p out/assets/fonte && cp -r src java AndroidManifest.xml build.sh res out/assets/fonte/ && mkdir -p out/assets/fonte/pc && cp -r ../pc/ui ../pc/package.json out/assets/fonte/pc/ && cp ../pc/src/brain.js out/assets/fonte/pc/
+NODE_PATH=../app/node_modules ../app/node_modules/.bin/esbuild pet=src/main.js room=src/room-main.js panel=src/panel.js --bundle --format=esm --minify --outdir=web/ui --log-level=warning
+cp -r web out/assets/web && cp ../app/LICENSE out/assets/web/LICENCA-GPLv3.txt
+mkdir -p out/assets/fonte && cp -r src java AndroidManifest.xml build.sh res out/assets/fonte/ && mkdir -p out/assets/fonte/pc && cp -r ../app/ui ../app/package.json out/assets/fonte/pc/ && cp ../app/src/brain.js out/assets/fonte/pc/
 javac -nowarn -source 8 -target 8 -bootclasspath $J -d out/classes $(mkdir -p out/gen && aapt package -f -m -J out/gen -M AndroidManifest.xml -S res -I $J >/dev/null; find java out/gen -name '*.java') 2>&1 | grep -v "^warning\|^Note\|warnings$" || true
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/classes
 aapt package -f -M AndroidManifest.xml -S res -A out/assets -I $J -F out/a.apk >/dev/null

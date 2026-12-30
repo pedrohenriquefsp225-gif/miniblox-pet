@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Quarto</title>
+<style>
+  :root { --pink: #ff3478; --ink: #17111a; --cell: #33283a; --lime: #c6ff3d; --chao: 240px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: #fff; font: 15px/1.4 Roboto, system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; } button:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  /* quarto */
+  #scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; } #wall { position: absolute; inset: 0 0 var(--chao); overflow: hidden; transition: bottom .4s; } #wall svg { position: absolute; left: 50%; bottom: 0; width: max(100%, 430px); transform: translateX(-50%); }
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--chao); background: linear-gradient(#0000 60%, #0003), repeating-linear-gradient(90deg, #0000 0 78px, #0000001a 78px 80px), #c9834f; border-top: 10px solid #fff; transition: height .4s; }
+  #rug { position: absolute; left: 50%; top: 6px; width: 270px; height: 34px; margin-left: -135px; border-radius: 50%; background: #c6ff3d; box-shadow: inset 0 0 0 5px #a4dc1f; }
+  .dia { --ceu: #8ed8ff; --parede: #ffc2d6; --faixa: #ffafc9; } .tarde { --ceu: #ffa85c; --parede: #ffb09c; --faixa: #ff9d88; } .noite { --ceu: #1c2456; --parede: #7d5aa8; --faixa: #704e9a; } #hour { height: 100%; background: repeating-linear-gradient(90deg, var(--faixa) 0 34px, var(--parede) 34px 68px); }
+  .noite .sol, .dia .lua, .tarde .lua { display: none; } #escuro { position: fixed; inset: 0; background: #0b0a2ab8; opacity: 0; transition: opacity .8s; z-index: 1; pointer-events: none; } .sleeping #escuro { opacity: 1; }
+  #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; display: none; background: #000; } .camera #video { display: block; } .camera #scene, .camera #escuro { display: none; }
+  /* topo */
+  #top { position: fixed; z-index: 10; left: 0; right: 0; top: 0; padding: 10px 12px; display: flex; align-items: flex-start; gap: 8px; } #top > button { width: 46px; height: 46px; border-radius: 50%; background: #17111ad9; display: grid; place-items: center; flex: none; } #top svg, #tabs svg, #shot svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #needs { flex: 1; display: flex; justify-content: center; gap: 7px; } #needs i { position: relative; width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(var(--c, #5fd07a) var(--v, 0%), #ffffff40 0); display: grid; place-items: center; transition: --v .3s; } #needs i::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff; } #needs canvas { position: relative; width: 25px; height: 25px; } [data-level=mid] { --c: #ffb52e; } [data-level=bad] { --c: #ff4a3d; } #needs [data-level=bad] { animation: pula 1s infinite; } @keyframes pula { 50% { transform: translateY(-3px); } }
+  #say { position: fixed; z-index: 9; left: 24px; right: 24px; top: 70px; margin: 0 auto; width: fit-content; max-width: calc(100% - 48px); padding: 10px 16px; border-radius: 14px; background: #17111ae6; text-align: center; }
+  #hello { position: fixed; z-index: 11; left: 14px; right: 14px; top: 66px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 11px 16px; text-align: left; } #hello b, #hello span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #hello b { font-size: 16.5px; }
+  /* painel de baixo */
+  #dock { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; background: var(--ink); border-radius: 24px 24px 0 0; padding: 12px 0 8px; } #tip { margin: 0 0 8px; min-height: 21px; text-align: center; color: #cfc2d3; font-size: 14.5px; }
+  .tray { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 12px; height: 104px; touch-action: pan-x; scrollbar-width: none; } .tray::-webkit-scrollbar { display: none; }
+  .item { flex: 0 0 82px; height: 92px; border-radius: 16px; background: var(--cell); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; touch-action: none; } .item canvas { width: 50px; height: 50px; pointer-events: none; } .item:active { transform: scale(.95); }
+  .wide { flex: 1 1 auto; min-width: 96px; padding: 0 12px; } .tray[data-page=comida] { touch-action: pan-x; } #dances { flex-wrap: wrap; flex-direction: column; align-content: flex-start; gap: 8px; padding-bottom: 6px; } .chip { height: 42px; padding: 0 16px; border-radius: 12px; background: var(--cell); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; } .chip:active, .item:active { background: #4a3a54; }
+  #tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 8px; } #tabs button { min-height: 56px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12.5px; color: #cfc2d3; } #tabs [aria-selected=true] { background: var(--pink); color: var(--ink); font-weight: 700; }
+  #shot { position: fixed; z-index: 9; left: 0; right: 0; bottom: 252px; display: none; justify-content: center; align-items: center; gap: 26px; pointer-events: none; } .camera #shot { display: flex; } #shot button { pointer-events: auto; border-radius: 50%; } #snap { width: 70px; height: 70px; background: #fff; border: 5px solid var(--ink) !important; box-shadow: 0 0 0 4px #fff; } #flip { width: 48px; height: 48px; background: #17111ad9; display: grid; place-items: center; } #shot::before { content: ""; width: 48px; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; z-index: 12; pointer-events: none; } #flash.go { animation: flash .4s; } @keyframes flash { from { opacity: .9; } }
+  .small #top, .small #dock, .small #say, .small #hello, .small #shot { display: none !important; } .small #rug { transform: scale(.55); transform-origin: 50% 0; } .small #floor { border-top-width: 5px; } .small #wall svg { width: 260px; }
+  /* no PC */
+  #strip, #grow { display: none; } .pc #strip { display: flex; align-items: center; position: fixed; z-index: 14; left: 0; right: 0; top: 0; height: 34px; padding: 0 12px; background: var(--ink); font-size: 13.5px; font-weight: 600; -webkit-app-region: drag; }
+  .pc button { cursor: pointer; } .pc #top { top: 34px; } .pc #say { top: 106px; } .pc #flip { display: none; } .pc #shot::before { display: none; } .pc #wall svg { width: clamp(340px, 100vh - 330px, 900px); } .pc .item:hover, .pc .chip:hover { background: #4a3a54; } .pc #tabs button:hover { color: #fff; } .pc #tabs [aria-selected=true]:hover { color: var(--ink); }
+  .pc .tray { max-width: 760px; margin: 0 auto; } .pc .tray:not(#dances) .item { flex: 1 1 82px; } .pc #dances { flex-direction: row; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #6d5a79 transparent; } .pc .chip { flex: 1 1 auto; max-width: 260px; } .pc #tabs { max-width: 760px; margin: 0 auto; }
+  .pc.small #wall svg { width: 260px; } .pc.small #grow { display: grid; place-items: center; position: fixed; z-index: 13; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; background: #17111ad9; opacity: 0; transition: opacity .15s; } .pc.small:hover #grow, #grow:focus-visible { opacity: 1; } #grow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .small #strip span { display: none; }
+  /* o que o desenho do boneco espera encontrar */
+  #status, #ask, #bar { display: none !important; } #zzz { position: fixed; left: 0; top: 0; z-index: 3; font: bold 24px sans-serif; color: #fff; -webkit-text-stroke: 5px #17111a; paint-order: stroke; } #zzz span { position: absolute; animation: z 2.4s infinite linear; opacity: 0; } #zzz span:nth-child(2) { animation-delay: .8s; } #zzz span:nth-child(3) { animation-delay: 1.6s; } @keyframes z { 0% { transform: scale(.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(46px, -80px) scale(1.3); opacity: 0; } }
+</style>
+</head>
+<body>
+  <div id="strip"><span>Quarto</span></div><button id="grow" aria-label="Voltar ao tamanho normal"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+  <div id="scene"><div id="wall"><div id="hour">
+    <svg viewBox="0 0 430 420" aria-hidden="true">
+      <g><rect x="36" y="86" width="130" height="150" rx="14" fill="#fff"/><rect x="46" y="96" width="110" height="130" rx="7" fill="var(--ceu)"/><circle class="sol" cx="124" cy="130" r="17" fill="#ffe35c"/><g class="lua" fill="#fff"><circle cx="122" cy="130" r="14"/><circle cx="66" cy="120" r="2"/><circle cx="84" cy="150" r="1.600"/><circle cx="70" cy="180" r="2"/></g><path d="M46 200c16-16 34-16 50-4 14-14 40-14 60 0v23a7 7 0 0 1-7 7H53a7 7 0 0 1-7-7z" fill="#5fc27e"/><path d="M101 96v130M46 160h110" stroke="#fff" stroke-width="8"/><rect x="28" y="232" width="146" height="12" rx="6" fill="#fff"/></g>
+      <g transform="rotate(-4 304 150)"><rect x="252" y="92" width="104" height="122" rx="8" fill="#17111a"/><path d="M276 122l56 62M332 122l-56 62" stroke="#2fd4f0" stroke-width="13" stroke-linecap="round"/></g>
+      <g><rect x="232" y="262" width="160" height="12" rx="5" fill="#8a5232"/><rect x="250" y="220" width="16" height="42" rx="3" fill="#c6ff3d"/><rect x="268" y="228" width="14" height="34" rx="3" fill="#ff3478"/><rect x="284" y="216" width="18" height="46" rx="3" fill="#1fb6d6"/><path d="M340 262c-16-6-22-26-12-40 2 12 8 16 12 18 0-14 6-26 18-30-2 14 0 22-6 30 8-4 12-6 16-12 4 18-8 32-20 34z" fill="#3fae5a"/><path d="M330 246h34l-5 17h-24z" fill="#f0a94a"/></g>
+      <g><rect x="0" y="350" width="120" height="70" rx="12" fill="#5b3a86"/><rect x="0" y="336" width="128" height="34" rx="14" fill="#fff"/><rect x="0" y="342" width="60" height="26" rx="12" fill="#c6ff3d"/></g>
+      <g><path d="M388 420V300" stroke="#17111a" stroke-width="7"/><path d="M364 300l12-38h26l12 38z" fill="#ffe35c"/><ellipse cx="388" cy="417" rx="25" ry="6" fill="#17111a"/></g>
+    </svg></div></div><div id="floor"><div id="rug"></div></div></div>
+  <video id="video" playsinline muted></video><div id="escuro"></div>
+
+  <div id="top"><button id="back" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="needs"><i data-need="food" title="Comida"><canvas data-thing="hamburguer"></canvas></i><i data-need="clean" title="Limpeza"><canvas data-thing="esponja"></canvas></i><i data-need="fun" title="Diversão"><canvas data-thing="bola"></canvas></i><i data-need="rest" title="Energia"><canvas data-thing="sono"></canvas></i></div>
+    <button id="cam" aria-label="Câmera"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.500"/></svg></button>
+    <button id="float" aria-label="Janelinha por cima dos apps"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><rect x="12" y="11.500" width="6.500" height="5" rx="1" fill="currentColor"/></svg></button></div>
+  <button id="hello" hidden><b></b><span></span></button><div id="say" role="status" hidden></div>
+  <div id="shot"><button id="snap" aria-label="Tirar foto"></button><button id="flip" aria-label="Virar a câmera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5"/></svg></button></div>
+
+  <div id="dock"><p id="tip"></p>
+    <div class="tray" data-page="comida"><button class="item" data-tool="hamburguer"><canvas data-thing="hamburguer"></canvas>Hambúrguer</button><button class="item" data-tool="pizza"><canvas data-thing="pizza"></canvas>Pizza</button><button class="item" data-tool="maca"><canvas data-thing="maca"></canvas>Maçã</button><button class="item" data-tool="bolo"><canvas data-thing="bolo"></canvas>Bolo</button><button class="item" data-tool="sorvete"><canvas data-thing="sorvete"></canvas>Sorvete</button><button class="item" data-tool="suco"><canvas data-thing="suco"></canvas>Suco</button></div>
+    <div class="tray" data-page="banho" hidden><button class="item wide" data-tool="esponja"><canvas data-thing="esponja"></canvas>Segure e esfregue</button></div>
+    <div class="tray" data-page="brincar" hidden><button class="item wide" id="ball"><canvas data-thing="bola"></canvas>Bolinha</button><button class="item wide" data-c="climb">Escalar</button><button class="item wide" data-c="run">Correr</button><button class="item wide" data-c="jump">Pular</button></div>
+    <div class="tray" data-page="dancar" id="dances" hidden></div>
+    <div class="tray" data-page="dormir" hidden><button class="item wide" data-c="sleep"><canvas data-thing="sono"></canvas>Apagar a luz</button><button class="item wide" data-c="chair">Sentar</button><button class="item wide" data-c="idle">Acordar</button></div>
+    <div id="tabs" role="tablist"><button data-tab="comida" role="tab"><svg viewBox="0 0 24 24"><path d="M12 8c-2-2.500-7-1.500-7 3.500C5 16 8.500 20.500 12 19c3.500 1.500 7-3 7-7.500C19 6.500 14 5.500 12 8zM12 8c0-2 .8-3.500 2.500-4.500"/></svg>Comida</button><button data-tab="banho" role="tab"><svg viewBox="0 0 24 24"><path d="M4 12.500h16v1.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM7 12.500V6a2 2 0 0 1 4 0M8 19l-1 2M16 19l1 2"/></svg>Banho</button><button data-tab="brincar" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M5 8c4 1 9 6 10.500 11.500M10 4.300c1.500 4 5 7.500 9.700 9"/></svg>Brincar</button><button data-tab="dancar" role="tab"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>Dançar</button><button data-tab="dormir" role="tab"><svg viewBox="0 0 24 24"><path d="M19 14.500A7.500 7.500 0 0 1 9.500 5 7.500 7.500 0 1 0 19 14.500z"/></svg>Dormir</button></div></div>
+  <div id="flash"></div>
+  <div id="zzz" hidden><span>Z</span><span>Z</span><span>Z</span></div><div id="status" hidden></div><form id="ask" hidden><input id="name"><button id="ok"></button><button id="cancel" type="button"></button></form>
+  <script src="draco_decoder.js"></script>
+  <script type="module" src="ui/room.js"></script>
+</body>
+</html>

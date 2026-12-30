@@ -36,6 +36,7 @@ final class Local extends WebViewClient {
     };
     private static final Pattern ROBLOX = Pattern.compile("^https://[a-z]+\\.roblox\\.com/.*");
     private static final Pattern FORMAT = Pattern.compile("^avatar_meshpart_(head|accessory)$");
+    private static final Pattern TOPIC = Pattern.compile("^mbp[0-9a-f]{32}$"), LISTEN = Pattern.compile("^" + Pattern.quote(Links.RELAY) + "mbp[0-9a-f]{32}/json(\\?poll=1&since=all&sched=1)?$");
     private final Context context;
 
     Local(Context context) { this.context = context.getApplicationContext(); }
@@ -53,6 +54,7 @@ final class Local extends WebViewClient {
 
     @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri uri = request.getUrl();
+        if (LISTEN.matcher(uri.toString()).matches() && "GET".equals(request.getMethod())) return null; // ouve o PC: o WebView abre direto
         if (!uri.toString().startsWith(BASE)) return text(403, "bloqueado pelo app");
         String path = uri.getPath() == null ? "" : uri.getPath();
         try {
@@ -63,6 +65,7 @@ final class Local extends WebViewClient {
             if (path.equals("/net")) return read(uri.getQueryParameter("u"), uri.getQueryParameter("f"));
             if (path.equals("/me")) return read("https://users.roblox.com/v1/users/authenticated", null);
             if (path.equals("/user")) return json(findUser(uri.getQueryParameter("name")));
+            if (path.equals("/send")) return send(uri.getQueryParameter("t"), uri.getQueryParameter("m"), uri.getQueryParameter("d"));
             if (path.equals("/photo")) return photo(uri.getQueryParameter("id"));
             if (path.equals("/update")) return Links.UPDATE.isEmpty() ? text(404, "") : answer(open(Links.UPDATE, null));
             return text(404, "nada aqui");
@@ -149,6 +152,25 @@ final class Local extends WebViewClient {
         if (c.getResponseCode() != 200) return new JSONObject().put("error", "Não consegui procurar o usuário (erro " + c.getResponseCode() + ").").toString();
         JSONArray data = new JSONObject(new String(bytes(c.getInputStream()), "UTF-8")).getJSONArray("data");
         return data.length() == 0 ? new JSONObject().put("error", "Usuário \"" + name + "\" não encontrado.").toString() : data.getJSONObject(0).toString();
+    }
+
+    /** Avisa o PC de um cuidado. O texto já vem criptografado da página. */
+    private static WebResourceResponse send(String topic, String body, String delay) throws Exception {
+        if (topic == null || !TOPIC.matcher(topic).matches() || body == null || !body.matches("[A-Za-z0-9+/=]{20,3500}")) return text(400, "");
+        HttpURLConnection c = (HttpURLConnection) new URL(Links.RELAY + topic).openConnection();
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("Content-Type", "text/plain");
+        c.setRequestProperty("Firebase", "no");
+        if ("71h".equals(delay)) c.setRequestProperty("Delay", delay);
+        OutputStream out = c.getOutputStream();
+        out.write(body.getBytes("UTF-8"));
+        out.close();
+        int status = c.getResponseCode();
+        c.disconnect();
+        return text(status == 200 ? 200 : 502, String.valueOf(status));
     }
 
     private static WebResourceResponse photo(String id) throws Exception {

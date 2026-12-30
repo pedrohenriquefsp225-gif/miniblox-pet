@@ -1,7 +1,7 @@
 // O boneco solto na tela: uma janelinha do tamanho dele, que anda por cima dos outros apps.
 import { start, emit, brain, config, begin, configure, careTick, resize, dpr, far } from './core.js';
 
-begin({ fit: () => { brain.scale = Math.max(0.35, Math.min(1.1, +config.scale || 0.55)); } });
+begin({ remote: (text) => window.Android.say?.(text), fit: () => { brain.scale = Math.max(0.35, Math.min(1.1, +config.scale || 0.55)); } });
 
 let whole = start.area, keys = 0;
 const free = () => (keys ? { ...whole, height: Math.max(180, whole.height - keys - 62) } : whole);
