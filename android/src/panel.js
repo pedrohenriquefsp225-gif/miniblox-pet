@@ -20,8 +20,6 @@ function show() {
   $('who').textContent = c.username ? '@' + c.username : 'Entre com a sua skin em Ajustes';
   if (document.activeElement !== $('name')) $('name').value = c.username;
   $('scale').value = c.scale; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; $('calm').checked = c.calm; $('caring').checked = c.care;
-  $('notices').checked = !!s.notices; $('noticeText').checked = !!s.noticeText;
-  $('noticeHelp').hidden = !s.notices || s.listening; $('noticeHelp').textContent = 'Falta ligar "MiniBlox Pet" em Acesso às notificações. Se o Android bloquear, libere igual à permissão da tela: informações do app, três pontos, Permitir configurações restritas.';
   $('about').textContent = `MiniBlox Pet ${s.version || ''}. Projeto de fã, sem ligação com a Roblox Corporation. Usa o RoAvatar-Renderer (GPLv3).`;
   const n = { food: 80, clean: 85, fun: 70, rest: 85, ...s.needs };
   for (const b of document.querySelectorAll('.need')) { const v = Math.round(n[b.dataset.need]); b.style.setProperty('--v', v + '%'); b.dataset.level = v < 20 ? 'bad' : v < 45 ? 'mid' : 'ok'; }
@@ -60,7 +58,6 @@ $('login').onclick = () => A.login(); $('logout').onclick = () => A.logout(); $(
 $('community').onclick = () => A.community(); $('site').onclick = () => A.site(); $('discord').onclick = () => A.discord();
 $('scale').oninput = (e) => { c.scale = +e.target.value; $('sizeOut').textContent = Math.round(c.scale / 0.55 * 100) + '%'; }; $('scale').onchange = save;
 $('calm').onchange = (e) => { c.calm = e.target.checked; save(); }; $('caring').onchange = (e) => { c.care = e.target.checked; save(); show(); };
-$('notices').onchange = $('noticeText').onchange = () => { A.notices($('notices').checked, $('noticeText').checked); setTimeout(show, 400); };
 $('find').oninput = list;
 $('add').onclick = () => $('file').click();
 $('file').onchange = async (e) => {

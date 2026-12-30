@@ -56,11 +56,6 @@ public final class PanelActivity extends Activity {
         startService(new Intent(this, PetService.class));
     }
 
-    private boolean listening() {
-        String all = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
-        return all != null && all.contains(getPackageName() + "/");
-    }
-
     // Escolher o arquivo com a lista de danças.
     private ValueCallback<Uri[]> picking;
     @Override protected void onActivityResult(int code, int result, Intent data) {
@@ -75,7 +70,7 @@ public final class PanelActivity extends Activity {
         @JavascriptInterface public String state() {
             try {
                 return new JSONObject().put("config", new JSONObject(prefs().getString("config", "{}"))).put("running", PetService.current != null)
-                    .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("needs", new JSONObject(prefs().getString("needs", "{}"))).put("notices", prefs().getBoolean("notices", false)).put("noticeText", prefs().getBoolean("noticeText", false)).put("listening", listening()).put("blocked", prefs().getBoolean("blocked", false)).put("android", Build.VERSION.SDK_INT).put("emotes", prefs().getString("emotes", "[]"))
+                    .put("overlay", Settings.canDrawOverlays(PanelActivity.this)).put("needs", new JSONObject(prefs().getString("needs", "{}"))).put("blocked", prefs().getBoolean("blocked", false)).put("android", Build.VERSION.SDK_INT).put("emotes", prefs().getString("emotes", "[]"))
                     .put("message", prefs().getString("message", "")).put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).toString();
             } catch (Exception e) { return "{\"config\":{}}"; }
         }
@@ -106,10 +101,6 @@ public final class PanelActivity extends Activity {
             try { new org.json.JSONArray(json); } catch (JSONException e) { return; }
             prefs().edit().putString("dances", json).apply();
             runOnUiThread(new Runnable() { @Override public void run() { if (PetService.current != null) PetService.current.reload(); } });
-        }
-        @JavascriptInterface public void notices(boolean on, boolean text) {
-            prefs().edit().putBoolean("notices", on).putBoolean("noticeText", text).apply();
-            if (on && !listening()) startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
         }
         @JavascriptInterface public void stop() { stopService(new Intent(PanelActivity.this, PetService.class)); }
         @JavascriptInterface public void login() { startActivity(new Intent(PanelActivity.this, LoginActivity.class)); }

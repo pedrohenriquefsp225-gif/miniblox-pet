@@ -16,7 +16,7 @@ Seu avatar do Roblox solto na tela do PC e do celular: ele anda, escala, dança 
 
 O login é feito na página do próprio Roblox, e o programa não lê nem guarda a senha. Ele só lê dados de avatar do Roblox e procura versões novas neste repositório.
 
-No Android, a câmera e os avisos de mensagem só funcionam se você ligar. As fotos ficam na sua galeria, e as notificações são lidas só no aparelho: nada disso é enviado nem guardado pelo app.
+No Android, a câmera só funciona se você permitir, e as fotos ficam na sua galeria. O app não envia nenhuma imagem.
 
 ## Código
 

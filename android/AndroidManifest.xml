@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.xnexus.minibloxpet" android:versionCode="8" android:versionName="1.5.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.xnexus.minibloxpet" android:versionCode="9" android:versionName="1.5.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -16,8 +16,5 @@
     <!-- extractNativeLibs vira supportsPictureInPicture no build.sh: o kit de montagem (Android 6) nao conhece esse nome -->
     <activity android:name=".PlayActivity" android:exported="false" android:extractNativeLibs="true" android:launchMode="singleTask" android:taskAffinity="br.xnexus.minibloxpet.janela" android:label="MiniBlox Pet" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
     <service android:name=".PetService" android:exported="false" />
-    <service android:name=".NoticeService" android:exported="true" android:label="Avisos do MiniBlox Pet" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-      <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
-    </service>
   </application>
 </manifest>
